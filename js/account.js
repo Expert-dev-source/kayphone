@@ -36,7 +36,7 @@
       const recovery = el('kayRecoveryInput') ? el('kayRecoveryInput').value.trim() : '';
       setError('');
       if (submit) { submit.disabled = true; submit.textContent = createMode ? 'Creating…' : 'Signing in…'; }
-      const result = createMode ? await Supa.signUpKay(kayId, password, recovery) : await Supa.signInKay(kayId, password);
+      let result; try { result = createMode ? await Supa.signUpKay(kayId, password, recovery) : await Supa.signInKay(kayId, password); } catch (error) { result = {error:new Error('Could not reach Kay ID. Check your connection and retry.')}; }
       if (submit) submit.disabled = false;
       if (result && result.error) {
         setError(result.error.message || 'Could not complete that Kay ID request.');
@@ -49,6 +49,7 @@
         return;
       }
       hideGate();
+      if(submit)submit.textContent=createMode?'Create Kay ID':'Sign In';
       accountReady = true;
       if (typeof showToast === 'function') showToast('✅', createMode ? 'Kay ID created' : 'Welcome back');
       if (typeof renderHome === 'function') renderHome();
