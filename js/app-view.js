@@ -10,7 +10,7 @@ function getOrCreateView(appId, title, html, actions) {
   view.innerHTML =
     '<div class="app-view-header">' +
       '<button type="button" class="app-view-back" aria-label="Back" data-closeid="' + appId + '"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>' +
-      '<span class="app-view-title">' + title + '</span>' +
+      '<span class="app-view-title">' + escapeHtml(title) + '</span>' +
       (actions ? '<div class="app-view-actions">' + actions + '</div>' : '') +
     '</div>' +
     '<div class="app-view-body">' + html + '</div>';
