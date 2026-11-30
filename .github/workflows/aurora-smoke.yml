@@ -6,6 +6,7 @@ on:
       - 'js/**'
       - 'css/**'
       - 'tests/**'
+      - 'runtime/**'
       - '.github/workflows/aurora-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +28,7 @@ jobs:
           for file in js/*.js tests/*.mjs; do node --check "$file"; done
       - name: Install browsers
         run: |
-          npm install --no-save playwright@1.51.1
+          npm install --no-save playwright@1.51.1 @babel/standalone@7.26.10 react@18.3.1 react-dom@18.3.1
           npx playwright install --with-deps chromium firefox webkit
       - name: Run local-only browser checks
         run: |
