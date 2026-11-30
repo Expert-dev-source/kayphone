@@ -16,7 +16,7 @@ function sync(){
 function badge(){
  for(const app of installedApps)app.badge=Math.min(99,notifications.filter(n=>n.action===app.id&&!n.read).length);
  renderHome();renderDock();
- if(document.getElementById('notifCenter').classList.contains('open'))renderNotifications();
+ if(document.getElementById('notifCenter').classList.contains('open'))renderNotifications();if(typeof updateLockNotifications==='function')updateLockNotifications();
 }
 function notify(app,title,body,action,icon='•',key=null){
  if(!sync())return;
