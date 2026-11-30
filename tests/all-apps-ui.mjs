@@ -38,6 +38,7 @@ async function audit([label,engine,options]){
     await page.locator('.app-view.open,.assistant-view.open,.app-switcher.open').first().waitFor({state:'hidden'});
     await page.evaluate(appId=>{const app=installedApps.find(a=>a.id===appId);goToPage(app.page||0);},id);
     const icon=page.locator('.app-item[data-appid="'+id+'"]').first();
+    await icon.scrollIntoViewIfNeeded();
     await icon.click();
     const appId=id;
     const view=id==='assistant'?page.locator('#assistantView.open'):page.locator('#view-'+appId+'.open');
@@ -89,7 +90,7 @@ async function audit([label,engine,options]){
     passed++;
     console.log('PASS '+label+' '+id);
    }catch(e){
-    failures.push(id+': '+e.message.split('\n')[0]);
+    failures.push(id+': '+e.message.slice(0,2000));
     await page.screenshot({path:'test-artifacts/apps/'+label+'-'+id+'-FAIL.png'}).catch(()=>{});
     await page.evaluate(()=>{closeAssistant();goHome();}).catch(()=>{});
    }
