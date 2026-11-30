@@ -316,14 +316,6 @@ function init() {
   updateWidgetPhotos();
   updateCameraThumbnail();
 
-  if (!notifications.length) {
-    notifications = [
-      {id:'1',app:'KayPhone',title:'Welcome',body:'Swipe up to unlock, long-press apps to edit, spacebar opens Spotlight.',time:'now',action:'settings',icon:'👋',iconBg:'var(--ios-blue)'},
-      {id:'2',app:'Messages',title:'Live chat',body:'Join a room name in Messages — open this site in another tab to try it.',time:'now',action:'messages',icon:'💬',iconBg:'var(--ios-green)'}
-    ];
-    saveData();
-  }
-
   setTimeout(() => showToast('✳','Kay OS is ready'), 1000);
   setTimeout(() => { if (typeof initOnboarding === 'function') initOnboarding(); }, 900);
   // Wire up extra CC buttons
