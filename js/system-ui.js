@@ -150,6 +150,7 @@ async function updateWeather() {
     const {lat,lon}=State.weatherData.kayLocation;
     const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto');
     const data = await res.json();
+    if(!KayCapabilities.allowed('location')||State.weatherData?.kayLocation?.lat!==lat||State.weatherData?.kayLocation?.lon!==lon)return;
     State.weatherData = {...data,kayLocation:{lat,lon}};
     const temp = Math.round(data.current.temperature_2m);
     const cond = getWeatherCondition(data.current.weather_code);
