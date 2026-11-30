@@ -49,6 +49,8 @@ if (!installedApps.some(function (app) { return app.id === 'widgetflow'; })) {
 }
 
 for(const app of installedApps)if(app.id==='widgetflow'){app.name='WidgetFlow';app.bg='#23483b';}
+if(!installedApps.some(a=>a.id==='safari'))installedApps.push({id:'safari',name:'Kay Browser',icon:'◈',bg:'#315a50',badge:0,page:0});
+for(const app of installedApps)if(app.id==='safari'){app.name='Kay Browser';app.bg='#315a50';}
 let dockApps = installedApps.filter(a => a.dock);
 let wallpapers; try { wallpapers = JSON.parse(localStorage.getItem('kayv3_wallpapers')||'[]'); } catch(e) { wallpapers = []; }
 let currentWallpaper; try { currentWallpaper = localStorage.getItem('kayv3_wallpaper'); } catch(e) {}
