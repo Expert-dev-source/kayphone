@@ -340,6 +340,11 @@ const Supa = (function () {
   }
 
   const direct={
+    async incoming(){
+      if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
+      const {data,error}=await client.from('kay_direct_messages').select('id,created_at').eq('recipient_id',currentUser.id).order('created_at',{ascending:false}).limit(100);
+      if(error)throw Error('Message notifications unavailable.');return data||[];
+    },
     async find(kayId){
       if(!client||!currentUser||currentUser.is_anonymous||!validKayId(kayId))throw Error('Sign in and enter a valid Kay ID.');
       const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').eq('kay_id',cleanKayId(kayId)).maybeSingle();
