@@ -27,7 +27,7 @@
   <div class="side-btn power" id="btnPower" title="Power"></div>
   <div class="side-btn action" id="btnAction" title="Action"></div>
   <div class="phone" id="phone">
-    <div class="dynamic-island" id="dynamicIsland" onclick="expandIsland()" role="button" aria-label="Dynamic Island notifications" tabindex="0">
+    <div class="dynamic-island" id="dynamicIsland" onclick="expandIsland()" role="button" aria-label="Kay Pulse activity" tabindex="0">
       <div class="di-content active" id="diDefault"><div style="width:8px;height:8px;background:var(--ios-green);border-radius:50%;"></div></div>
       <div class="di-content" id="diMusic">
         <div class="di-icon" style="background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));">🎵</div>
@@ -57,9 +57,9 @@
     <!-- BOOT SCREEN -->
     <div id="bootScreen" style="position:absolute;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;overflow:hidden;">
       <!-- Animated background gradient -->
-      <div id="bootBg" style="position:absolute;inset:0;opacity:0;transition:opacity 1.5s ease;background:radial-gradient(ellipse at 50% 40%,#0d0d2e 0%,#000 70%);"></div>
+      <div id="bootBg" style="position:absolute;inset:0;opacity:0;transition:opacity 1.5s ease;background:radial-gradient(ellipse at 50% 40%,#264c39 0%,#081510 70%);"></div>
       <!-- Floating orbs -->
-      <div style="position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(10,132,255,0.15) 0%,transparent 70%);top:10%;left:50%;transform:translateX(-50%);animation:bootOrb 4s ease-in-out infinite;"></div>
+      <div style="position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(181,240,141,0.15) 0%,transparent 70%);top:10%;left:50%;transform:translateX(-50%);animation:bootOrb 4s ease-in-out infinite;"></div>
       <div style="position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(191,90,242,0.12) 0%,transparent 70%);bottom:20%;right:10%;animation:bootOrb 3s ease-in-out infinite reverse;"></div>
       <!-- Logo container -->
       <div id="bootLogo" style="position:relative;z-index:2;opacity:0;transform:scale(0.7);transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.34,1.56,0.64,1);margin-bottom:24px;">
@@ -205,7 +205,7 @@
               <div style="position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(48,209,88,0.15) 0%,transparent 70%);transition:opacity 0.3s;" id="faceGlow"></div>
               <!-- Main circle -->
               <div style="width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.06);backdrop-filter:blur(10px);position:relative;" id="faceRingOuter">
-                <div style="font-size:36px;" id="faceIdIcon">👤</div>
+                <div style="font-size:36px;" id="faceIdIcon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></div>
                 <!-- Spinning arc - hidden until scanning -->
                 <svg id="faceArc" style="position:absolute;inset:-3px;opacity:0;transition:opacity 0.3s;" width="82" height="82" viewBox="0 0 82 82">
                   <circle cx="41" cy="41" r="39" fill="none" stroke="#30D158" stroke-width="2.5" stroke-linecap="round"
@@ -215,7 +215,7 @@
                 </svg>
               </div>
             </div>
-            <div style="font-size:13px;color:rgba(255,255,255,0.6);font-weight:500;" id="faceIdLabel">Device passcode</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.6);font-weight:500;" id="faceIdLabel">Unlock your space</div>
           </div>
         </div>
         <div>
@@ -324,14 +324,14 @@
     <div class="control-center" id="controlCenter" onclick="closeCC(event)">
       <div class="cc-panel" onclick="event.stopPropagation()">
         <div class="cc-grid">
-          <div class="cc-tile on" id="ccWifi" onclick="toggleCCTile(this)"><div class="cc-tile-icon">📶</div><div class="cc-tile-label">Wi-Fi</div></div>
-          <div class="cc-tile" id="ccBT" onclick="toggleCCTile(this)"><div class="cc-tile-icon">🔷</div><div class="cc-tile-label">Bluetooth</div></div>
-          <div class="cc-tile on" id="ccData" onclick="toggleCCTile(this)"><div class="cc-tile-icon">📡</div><div class="cc-tile-label">Cellular</div></div>
-          <div class="cc-tile" id="ccPlane" onclick="toggleCCTile(this)"><div class="cc-tile-icon">✈️</div><div class="cc-tile-label">Airplane</div></div>
-          <div class="cc-tile" id="ccFlash" onclick="toggleFlashlight()"><div class="cc-tile-icon">🔦</div><div class="cc-tile-label">Flashlight</div></div>
-          <div class="cc-tile" id="ccRot" onclick="toggleCCTile(this)"><div class="cc-tile-icon">🔒</div><div class="cc-tile-label">Rotation</div></div>
-          <div class="cc-tile on" id="ccDND" onclick="toggleCCTile(this)"><div class="cc-tile-icon">🌙</div><div class="cc-tile-label">Focus</div></div>
-          <div class="cc-tile" id="ccCalc" onclick="openApp('calculator');closeCC();"><div class="cc-tile-icon">🔢</div><div class="cc-tile-label">Calculator</div></div>
+          <div class="cc-tile on" id="ccWifi" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0m-3 3h.01"/></svg></div><div class="cc-tile-label">Wi-Fi</div></div>
+          <div class="cc-tile" id="ccBT" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20l7-6L5 5m7-3 7 6L5 19"/></svg></div><div class="cc-tile-label">Bluetooth</div></div>
+          <div class="cc-tile on" id="ccData" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-5m5 5v-9m5 9V7m5 13V3"/></svg></div><div class="cc-tile-label">Cellular</div></div>
+          <div class="cc-tile" id="ccPlane" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 13 7-3V4a2 2 0 0 1 4 0v6l7 3v2l-7-1v4l3 2v1l-5-1-5 1v-1l3-2v-4l-7 1z"/></svg></div><div class="cc-tile-label">Airplane</div></div>
+          <div class="cc-tile" id="ccFlash" onclick="toggleFlashlight()"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v4l-3 5v9H9v-9L6 7zM6 7h12"/></svg></div><div class="cc-tile-label">Flashlight</div></div>
+          <div class="cc-tile" id="ccRot" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div class="cc-tile-label">Rotation</div></div>
+          <div class="cc-tile on" id="ccDND" onclick="toggleCCTile(this)"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg></div><div class="cc-tile-label">Focus</div></div>
+          <div class="cc-tile" id="ccCalc" onclick="openApp('calculator');closeCC();"><div class="cc-tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h2m4 0h2m-8 4h2m4 0h2"/></svg></div><div class="cc-tile-label">Calculator</div></div>
         </div>
         <div class="cc-slider-row"><span class="cc-slider-icon">☀️</span><input type="range" min="20" max="100" value="80" id="brightSlider" class="cc-slider" aria-label="Brightness"></div>
         <div class="cc-slider-row"><span class="cc-slider-icon">🔊</span><input type="range" class="cc-slider" min="0" max="100" value="60" aria-label="Volume"></div>
@@ -436,8 +436,8 @@
     <div class="status-bar" id="statusBar">
       <div class="status-left"><span class="status-time" id="statusTime">9:41</span></div>
       <div class="status-right">
-        <div class="signal-bars"><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div></div>
-        <span>5G</span>
+        <div class="signal-bars" aria-hidden="true"><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div></div>
+        <span id="kayConnectionLabel">Online</span>
         <div class="battery"><div class="battery-fill" id="batteryFill"></div></div>
       </div>
     </div>
