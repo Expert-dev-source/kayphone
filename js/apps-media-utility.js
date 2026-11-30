@@ -1,7 +1,7 @@
 // ===== MEDIA + UTILITY APPS =====
 function appViewOpen(id, title, html, actions) {
   const view = getOrCreateView(id, title, html, actions);
-  setTimeout(() => view.classList.add('open'), 10);
+  view.classList.add('open');
   State.currentApp = id;
   return view;
 }
