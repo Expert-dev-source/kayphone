@@ -215,19 +215,43 @@ async function sendMessage() {
 }
 
 // ===== SAFARI =====
-Apps.safari = {
-  open: function() {
-    return appViewOpen('safari','Kay Browser','<div class="utility-shell"><div class="utility-card"><small>KAY / BROWSE</small><b>Open a website</b><span>Search the web or enter an address. Sites open in a new browser tab because many websites block embedded browsing.</span><form id="kayBrowseForm"><input type="text" id="browserUrl" placeholder="Search or enter address" aria-label="Website or search" autocomplete="off"><button type="submit">Open website</button></form></div></div>');
-  },close:function(){safeCloseView('safari');}
-};
-function loadBrowser(){
- const input=document.getElementById('browserUrl'),raw=input?.value.trim();
- if(!raw)return;
- let url;
- try{url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!['http:','https:'].includes(url.protocol)||!url.hostname.includes('.')||url.username||url.password)throw Error('Use search');}catch(_){url=new URL('https://www.google.com/search?q='+encodeURIComponent(raw));}
- window.open(url.href,'_blank','noopener,noreferrer');
-}
-document.addEventListener('submit',e=>{if(e.target.id==='kayBrowseForm'){e.preventDefault();loadBrowser();}});
+// ===== KAY BROWSER =====
+// Local launch history and bookmarks; external pages retain their own origin.
+const KayBrowser=(()=>{
+ const key=kind=>'kay_browser_v2_'+(Supa.getUser()?.id||'local')+'_'+kind;
+ const read=kind=>{try{const rows=JSON.parse(localStorage.getItem(key(kind))||'[]');return Array.isArray(rows)?rows.filter(r=>r&&typeof r.url==='string'&&typeof r.label==='string'&&safe(r.url)):[];}catch{return[];}};
+ const save=(kind,rows)=>localStorage.setItem(key(kind),JSON.stringify(rows.slice(0,50)));
+ function safe(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u:null;}catch{return null;}}
+ function resolve(value){
+  const raw=value.trim();if(!raw||raw.length>2048)return null;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(raw)&&!/^https?:\/\//i.test(raw))return null;
+  const candidate=safe(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+  if(candidate&&!/\s/.test(raw)&&(candidate.hostname.includes('.')||candidate.hostname==='localhost'))return candidate;
+  return new URL('https://www.google.com/search?q='+encodeURIComponent(raw));
+ }
+ function open(){
+  if(!window.requireKayAccount?.())return;
+  const view=appViewOpen('safari','Kay Browser','<div class="utility-shell kay-browser"><header class="kay-browser-hero"><div class="kay-browser-mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="16" cy="16" r="12"/><path d="m21 11-3 7-7 3 3-7z"/></svg></div><small>KAY / WEB</small><h2>Explore the web.</h2><form data-browse><label class="kay-field"><span>Search or enter an address</span><input type="text" name="address" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Search or website" required></label><div class="kay-cloud-actions"><button type="submit">Go</button><button type="button" data-bookmark>Save bookmark</button></div><label class="kay-browser-private"><input type="checkbox" name="private"> Do not save launch history</label></form><p role="status" data-browser-status></p></header><section class="utility-card"><b>Quick access</b><div class="kay-browser-shortcuts"><a href="https://widgetflow.co/" target="_blank" rel="noopener noreferrer">WidgetFlow</a><a href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Google</a><a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a></div></section><section class="utility-card"><b>Bookmarks</b><div data-bookmarks></div></section><section class="utility-card"><div class="kay-record-heading"><b>Recent launches</b><button type="button" data-clear>Clear</button></div><div data-history></div></section><p class="utility-note">Websites open in your device browser. Private launch mode only prevents Kay Browser from recording the address; it is not browser incognito mode.</p></div>');
+  const form=view.querySelector('form'),input=form.elements.address,status=view.querySelector('[data-browser-status]');
+  function notice(message){status.textContent=message;}
+  function record(url){if(form.elements.private.checked)return;const item={url:url.href,label:url.hostname};save('history',[item,...read('history').filter(r=>r.url!==item.url)]);}
+  function launch(url){if(!url){notice('Enter a valid HTTP or HTTPS address or search.');return;}try{record(url);render();}catch{notice('History could not be saved.');}const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.click();}
+  function render(){
+   for(const [kind,selector] of [['bookmarks','[data-bookmarks]'],['history','[data-history]']]){
+    const host=view.querySelector(selector),rows=read(kind);host.replaceChildren();
+    if(!rows.length){const empty=document.createElement('span');empty.className='kay-browser-empty';empty.textContent=kind==='bookmarks'?'No saved bookmarks.':'No recent launches.';host.append(empty);}
+    for(const item of rows){const row=document.createElement('div');row.className='kay-browser-row';const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.label;link.title=item.url;const del=document.createElement('button');del.type='button';del.textContent='Remove';del.setAttribute('aria-label','Remove '+item.label);del.onclick=()=>{save(kind,read(kind).filter(r=>r.url!==item.url));render();};row.append(link,del);host.append(row);}
+   }
+  }
+  form.onsubmit=e=>{e.preventDefault();launch(resolve(input.value));};
+  view.querySelector('[data-bookmark]').onclick=()=>{const url=resolve(input.value);if(!url){notice('Enter an address first.');return;}try{save('bookmarks',[{url:url.href,label:url.hostname},...read('bookmarks').filter(r=>r.url!==url.href)]);render();notice('Bookmark saved on this device.');}catch{notice('Could not save bookmark.');}};
+  view.querySelector('[data-clear]').onclick=()=>{save('history',[]);render();notice('Kay Browser history cleared.');};
+  render();return view;
+ }
+ return {open};
+})();
+Apps.safari={open:KayBrowser.open,close:()=>safeCloseView('safari')};
+
 // ===== MUSIC =====
 Apps.music = {
   open: function() {
