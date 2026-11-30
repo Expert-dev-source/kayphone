@@ -39,7 +39,7 @@ async function audit([label,engine,options]){
     await page.evaluate(appId=>{const app=installedApps.find(a=>a.id===appId);goToPage(app.page||0);},id);
     const icon=page.locator('.app-item[data-appid="'+id+'"]').first();
     await icon.click();
-    const appId=id==='kaychat'?'messages':id;
+    const appId=id;
     const view=id==='assistant'?page.locator('#assistantView.open'):page.locator('#view-'+appId+'.open');
     await view.waitFor({state:'visible'});
     await page.waitForTimeout(400);
@@ -52,6 +52,8 @@ async function audit([label,engine,options]){
      assert.ok(geometry.height>80,'App body collapsed');
      assert.ok(geometry.scroll<=geometry.client+4,'Horizontal overflow: '+JSON.stringify(geometry));
     }
+    if(id==='widgetflow')assert.equal(await view.locator('a.kay-web-launch').getAttribute('href'),'https://widgetflow.co/');
+    if(id==='kaychat')await view.getByText('Sign in with Kay ID to use private messages.').waitFor();
     if(id==='calculator'){
      for(const key of ['2','+','3','×','4','='])await view.locator('[data-calc="'+key+'"]').click();
      assert.equal(await view.locator('#kayCalcDisplay').inputValue(),'14');
