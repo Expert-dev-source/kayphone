@@ -1,0 +1,42 @@
+name: Aurora cross-browser smoke
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'tests/**'
+      - '.github/workflows/aurora-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aurora-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax checks
+        run: |
+          for file in js/*.js tests/*.mjs; do node --check "$file"; done
+      - name: Install browsers
+        run: |
+          npm install --no-save playwright@1.51.1
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run local-only browser checks
+        run: |
+          mkdir -p test-artifacts
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/kayphone-server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node tests/aurora-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aurora-screenshots
+          path: test-artifacts/
