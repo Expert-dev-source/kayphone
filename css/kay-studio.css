@@ -1,0 +1,25 @@
+/* Kay Studio — a real source workspace, sized for the device. */
+.studio-shell{padding:18px 16px 30px;color:#f4f8f1}
+.studio-hero{position:relative;overflow:hidden;padding:20px 16px 18px;border-radius:24px;background:radial-gradient(ellipse at 100% 0%,#3c6b54 0,transparent 68%),#162a23;border:1px solid var(--kay-line)}
+.studio-eyebrow{font-size:10px;font-weight:750;letter-spacing:2px;color:var(--kay-acid)}
+.studio-hero h1{font-size:clamp(28px,9vw,39px);letter-spacing:-.06em;line-height:1.02;margin:15px 0 10px}
+.studio-hero p,.studio-foot{font-size:12px;line-height:1.6;color:#b9cdc1}
+.studio-formats{display:flex;flex-wrap:wrap;gap:5px;margin-top:18px}
+.studio-formats span{padding:5px 8px;border-radius:8px;font-size:10px;font-weight:650;background:#0c201b;border:1px solid #436050;color:#d8eee0}
+.studio-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.studio-toolbar button{flex:1 1 auto;min-height:44px;border:1px solid var(--kay-line);border-radius:12px;background:#23392e;color:#f4f8f1;padding:8px 10px;font-size:12px;font-weight:650;cursor:pointer;transition:transform .18s var(--kay-ease)}
+.studio-toolbar button:active{transform:scale(.96)}
+#studioRun,#studioInstall{background:var(--kay-acid);color:#101914;border-color:transparent}
+.studio-label,.studio-editorhead label{display:block;color:#b9cdc1;font-size:11px;font-weight:650;margin:12px 0 6px}
+.studio-input,#studioFiles,#studioCode{width:100%;border:1px solid var(--kay-line);color:#edf4ed;background:#0d1b16;border-radius:12px;padding:11px;outline:0;font-size:16px}
+.studio-input:focus,#studioFiles:focus,#studioCode:focus{border-color:var(--kay-acid)}
+.studio-editorhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:14px}
+#studioFiles{font:12px ui-monospace,monospace;text-overflow:ellipsis}
+#studioCode{height:230px;min-height:160px;resize:vertical;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;margin-top:8px;white-space:pre;overflow:auto;tab-size:2}
+#studioStatus{min-height:24px;font-size:12px;color:var(--kay-acid);line-height:1.5;overflow-wrap:anywhere}
+.studio-preview{height:380px;min-height:240px;overflow:hidden;border-radius:18px;border:1px solid var(--kay-line);background:#10221b}
+.studio-placeholder{padding:24px 14px;color:#b9cdc1;text-align:center;font-size:13px}
+.studio-foot{margin-top:12px}
+.studio-error{color:#ffb4ab!important;overflow-wrap:anywhere;padding:8px}
+@media(max-width:350px){.studio-shell{padding:12px 10px}.studio-toolbar button{font-size:11px;padding:8px}}
+@media(prefers-reduced-motion:reduce){.studio-toolbar button{transition:none}}
