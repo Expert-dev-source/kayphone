@@ -1,3 +1,18 @@
+// Kay's own consistent line-art icon set.
+function kaySettingsIcon(action){
+ const paths={
+ wifi:'<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0m-3 4h.01"/>',
+ bluetooth:'<path d="M12 2v20l7-6L5 5m7-3 7 6L5 19"/>',cellular:'<path d="M4 20v-4m5 4v-8m5 8V8m5 12V4"/>',hotspot:'<circle cx="12" cy="12" r="3"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/>',
+ airplane:'<path d="m3 13 7-3V4a2 2 0 0 1 4 0v6l7 3v2l-7-1v4l3 2v1l-5-1-5 1v-1l3-2v-4l-7 1z"/>',vpn:'<path d="m12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6zM9 12l2 2 4-4"/>',
+ display:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',darkmode:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',
+ notifications:'<path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3zm4 11h4"/>',sounds:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',haptics:'<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M3 8v8m18-8v8"/>',aod:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
+ changepasscode:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',faceid:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>',privacy:'<path d="m12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6zM9 12l2 2 4-4"/>',location:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/>',passwords:'<circle cx="8" cy="9" r="4"/><path d="m11 12 9 9m-4-4 3-3m-6 0 3-3"/>',tracking:'<circle cx="12" cy="12" r="8"/><path d="m6 6 12 12"/>',
+ homescreen:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',bootscreen:'<path d="M12 3v18m-9-9h18M6 6l12 12M18 6 6 18"/>',spotlight_settings:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',messages_settings:'<path d="M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4z"/>',camera_settings:'<rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13" r="4"/><path d="m8 6 2-3h4l2 3"/>',maps_settings:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',safari_settings:'<circle cx="12" cy="12" r="9"/><path d="m16 8-3 6-5 2 2-5z"/>',music_settings:'<path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',
+ modes:'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',linkwindows:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',securefolder:'<path d="M3 7h7l2 3h9v10H3z"/><path d="M15 13v4"/>',wellbeing:'<path d="M4 20v-5m5 5V9m5 11V5m5 15V2"/>',edgepanels:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M16 8v8"/>',smarthome:'<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
+ battery:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M6 10h8"/>',storage:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 7.5h.01M6 16.5h.01"/>',icloud:'<path d="M6 18h12a4 4 0 1 0-1-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 0 9z"/>',accessibility:'<circle cx="12" cy="4" r="2"/><path d="M4 9l8 2 8-2m-8 2v5m0 0-5 5m5-5 5 5"/>',language:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z"/>',keyboard:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 9h2m3 0h2m3 0h2M6 13h2m3 0h2m3 0h2M8 16h8"/>',update:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',cleardata:'<path d="M4 6h16M9 6V3h6v3M7 6l1 15h8l1-15M10 10v7m4-7v7"/>',reset:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>'
+ };
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[action]||paths.about)+'</svg>';
+}
 // ===== SETTINGS =====
 // ===== PASSCODE CHANGE SYSTEM =====
 function openPasscodeChange() {
@@ -108,11 +123,13 @@ function openPasscodeChange() {
 
 Apps.settings = {
   open: function() {
+    if(!window.requireKayAccount?.())return;
     const old = document.getElementById('view-settings');
     if (old) old.remove();
     const view = getOrCreateView('settings', 'Settings', Settings.mainHTML());
     setTimeout(function() { view.classList.add('open'); }, 10);
     State.currentApp = 'settings';
+    if(Supa.getUser())Supa.getAccount().then(account=>{const label=view.querySelector('#kaySettingsIdentity');if(label&&view.isConnected)label.textContent=account?.kay_id||'Kay ID';}).catch(()=>{});
   },
   close: function() {
     const v = document.getElementById('view-settings');
@@ -130,7 +147,7 @@ const Settings = {
       ? '<div class="toggle-switch ' + (localStorage.getItem(toggle) === 'true' ? 'on' : '') + '" data-togglekey="' + toggle + '"><div class="toggle-thumb"></div></div>'
       : '<div style="display:flex;align-items:center;gap:6px;"><span class="settings-value">' + (right||'') + '</span><span class="settings-arrow">›</span></div>';
     return '<div class="settings-row" data-settingaction="' + (action||'') + '">' +
-      '<div class="settings-icon" style="background:' + bg + ';">' + icon + '</div>' +
+      '<div class="settings-icon kay-settings-icon">' + kaySettingsIcon(action) + '</div>' +
       '<span class="settings-label">' + label + '</span>' +
       rightHTML +
     '</div>';
@@ -152,14 +169,14 @@ const Settings = {
       '<div style="padding:8px 16px 4px;"><div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.08);border-radius:13px;padding:10px 12px;"><span style="font-size:17px;color:var(--ios-text-secondary);">⌕</span><input id="settingsSearch" type="search" placeholder="Search Settings" aria-label="Search Settings" style="flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:15px;min-width:0;"></div></div>' +
       // Profile card
       '<div style="margin:8px 16px 20px;background:rgba(255,255,255,0.05);border-radius:16px;padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer;" data-settingaction="profile">' +
-        '<div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--ios-blue),var(--ios-purple));display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;box-shadow:0 4px 20px rgba(10,132,255,0.3);">👤</div>' +
-        '<div style="flex:1;"><div style="font-size:18px;font-weight:700;color:#fff;">Kay Goold</div>' +
-        '<div style="font-size:13px;color:var(--ios-blue);margin-top:2px;">Apple ID, iCloud & Media</div></div>' +
+        '<div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--ios-blue),var(--ios-purple));display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;box-shadow:0 4px 20px rgba(10,132,255,0.3);">K</div>' +
+        '<div style="flex:1;min-width:0;"><div id="kaySettingsIdentity" style="font-size:18px;font-weight:700;color:#fff;overflow-wrap:anywhere;">Kay ID</div>' +
+        '<div style="font-size:13px;color:var(--ios-blue);margin-top:2px;">Account, privacy & cloud files</div></div>' +
         '<span style="color:var(--ios-text-tertiary);font-size:18px;">›</span>' +
       '</div>' +
 
       S('Connectivity', [
-        R('📶','linear-gradient(135deg,#0A84FF,#005CC5)','Wi-Fi','KayNet_5G','wifi'),
+        R('📶','linear-gradient(135deg,#0A84FF,#005CC5)','Wi-Fi',navigator.onLine?'Online':'Offline','wifi'),
         R('🔷','linear-gradient(135deg,#0A84FF,#5E5CE6)','Bluetooth','On','bluetooth'),
         R('📡','linear-gradient(135deg,#30D158,#0A84FF)','Mobile Data','On','cellular'),
         R('🔥','linear-gradient(135deg,#FF9F0A,#FF6B00)','Personal Hotspot','Off','hotspot'),
@@ -178,7 +195,7 @@ const Settings = {
 
       S('Security & Privacy', [
         R('🔒','linear-gradient(135deg,#FF9F0A,#FF6B00)','Change Passcode','','changepasscode'),
-        R('👤','linear-gradient(135deg,#30D158,#0A84FF)','Face ID & Attention','Enabled','faceid'),
+        R('👤','linear-gradient(135deg,#30D158,#0A84FF)','Local device lock','Passcode','faceid'),
         R('🛡️','linear-gradient(135deg,#5E5CE6,#BF5AF2)','Privacy & Security','','privacy'),
         R('📍','linear-gradient(135deg,#FF453A,#FF375F)','Location Services','On','location'),
         R('🔑','linear-gradient(135deg,#FF9F0A,#FFD60A)','Passwords','','passwords'),
@@ -196,24 +213,24 @@ const Settings = {
         R('🎵','linear-gradient(135deg,#FF375F,#FF9F0A)','Music','','music_settings'),
       ]) +
 
-      S('KayPhone + Galaxy Features', [
+      S('Kay workspace', [
         R('🧠','linear-gradient(135deg,#5E5CE6,#BF5AF2)','Modes & Routines','Sleep, Work','modes'),
         R('🪟','linear-gradient(135deg,#0A84FF,#64D2FF)','Link to Windows','Ready','linkwindows'),
         R('🔐','linear-gradient(135deg,#30D158,#0A84FF)','Secure Folder','Protected','securefolder'),
-        R('📊','linear-gradient(135deg,#FF9F0A,#FF453A)','Digital Wellbeing','2h 14m today','wellbeing'),
+        R('📊','linear-gradient(135deg,#FF9F0A,#FF453A)','Digital Wellbeing','Not measured','wellbeing'),
         R('✨','linear-gradient(135deg,#BF5AF2,#FF375F)','Edge Panels','Enabled','edgepanels'),
-        R('🏠','linear-gradient(135deg,#30D158,#64D2FF)','Smart Home','4 devices','smarthome'),
+        R('🏠','linear-gradient(135deg,#30D158,#64D2FF)','Smart Home','Not connected','smarthome'),
       ]) +
 
       S('System', [
         R('🔋','linear-gradient(135deg,#30D158,#0A84FF)','Battery', battPct,'battery'),
         R('💾','linear-gradient(135deg,#0A84FF,#5E5CE6)','Storage','','storage'),
-        R('☁️','linear-gradient(135deg,#64D2FF,#0A84FF)','iCloud','3 GB Free','icloud'),
+        R('☁️','linear-gradient(135deg,#64D2FF,#0A84FF)','Kay Cloud','Private storage','icloud'),
         R('♿','linear-gradient(135deg,#0A84FF,#30D158)','Accessibility','','accessibility'),
         R('🌍','linear-gradient(135deg,#FF9F0A,#FF6B00)','Language & Region','English','language'),
         R('⌨️','linear-gradient(135deg,#8E8E93,#636366)','Keyboard','','keyboard'),
         R('🔄','linear-gradient(135deg,#30D158,#0A84FF)','Software Update','Up to date','update'),
-        R('📱','linear-gradient(135deg,#8E8E93,#636366)','About','KayPhone 15 Pro','about'),
+        R('📱','linear-gradient(135deg,#8E8E93,#636366)','About','Kay OS 4','about'),
       ]) +
 
       // Danger zone

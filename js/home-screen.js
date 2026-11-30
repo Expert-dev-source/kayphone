@@ -67,7 +67,7 @@ function goToPage(page) {
 // ===== APP LAUNCHER =====
 function launchApp(e, id) { openApp(id); }
 function openApp(id) {
-  if (State.locked) return;
+  if (State.locked || !window.requireKayAccount?.()) return;
   var app = [...installedApps, ...storeApps].find(function(a) { return a.id === id; });
   if (!app) return;
   State.openApps = State.openApps.filter(a => a.id !== id);
@@ -94,7 +94,7 @@ function openApp(id) {
   saveData();
 }
 function goHome() {
-  if (State.locked) return;
+  if (State.locked || !window.requireKayAccount?.()) return;
   if (typeof closeAssistant === 'function') closeAssistant();
   haptic('light');
   // Close immediately in state; CSS owns the transition, avoiding stale timers.
@@ -128,7 +128,7 @@ function closeApp() {
 
 // ===== APP SWITCHER =====
 function openSwitcher() {
-  if (State.locked) return;
+  if (State.locked || !window.requireKayAccount?.()) return;
   haptic('medium');
   renderSwitcher();
   document.getElementById('appSwitcher').classList.add('open');

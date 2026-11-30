@@ -8,6 +8,7 @@ const out=resolve(root,'dist');
 function value(...names){for(const name of names){const v=process.env[name]?.trim();if(v)return v;}return '';}
 const url=value('SUPABASE_URL','NEXT_PUBLIC_SUPABASE_URL');
 const key=value('SUPABASE_PUBLISHABLE_KEY','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','SUPABASE_ANON_KEY','NEXT_PUBLIC_SUPABASE_ANON_KEY');
+if(process.env.VERCEL_ENV==='production'&&(!url||!key))throw Error('Production requires SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.');
 if(Boolean(url)!==Boolean(key))throw Error('Configure both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.');
 if(url){
  const parsed=new URL(url);
@@ -24,9 +25,9 @@ for(const path of ['index.html','manifest.webmanifest','sw.js','assets','css','j
  cpSync(resolve(root,path),resolve(out,path),{recursive:true,filter:src=>!/(^|[\\/])(?:\.env[^\\/]*|config\.local\.js|config\.example\.js|config\.js|[^\\/]+\.(?:pem|key))$/.test(src)});
 }
 mkdirSync(resolve(out,'js'),{recursive:true});
-const config=JSON.stringify({SUPABASE_URL:url,SUPABASE_ANON_KEY:key}).replace(/</g,'\\u003c');
-writeFileSync(resolve(out,'js/config.js'),'// Generated during build. Browser-public credentials only.\nwindow.KAYPHONE_CONFIG = '+config+';\n');
-console.log(url?'KayPhone build: public Supabase configuration injected.':'KayPhone build: local-only mode (no Supabase configuration).');
+const config=JSON.stringify({SUPABASE_URL:url,configured:!!url,requireAccount:process.env.VERCEL_ENV==='production'||!!url}).replace(/</g,'\\u003c');
+writeFileSync(resolve(out,'js/config.js'),'// Generated during build. No API keys in the browser.\nwindow.KAYPHONE_CONFIG = '+config+';\n');
+console.log(url?'KayPhone build: Supabase server proxy configured.':'KayPhone build: local-only mode (no Supabase configuration).');
 
 // Rotate the public shell cache whenever any shipped UI asset changes.
 const digest=createHash('sha256');

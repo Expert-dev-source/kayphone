@@ -19,7 +19,7 @@ async function audit([label,engine,options]){
   await context.route('**/*',r=>{
    const url=new URL(r.request().url());
    if(url.origin!==base||url.pathname==='/sw.js')return r.abort();
-   if(url.pathname==='/js/config.js')return r.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
+   if(url.pathname==='/js/config.js')return r.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={configured:false,requireAccount:false};'});
    return r.continue();
   });
   const page=await context.newPage();page.setDefaultTimeout(7000);

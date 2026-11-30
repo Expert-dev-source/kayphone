@@ -17,7 +17,7 @@ if (!installedApps) {
   installedApps = [
     {id:'phone',name:'Phone',icon:'📞',bg:'linear-gradient(135deg,#34C759,#30D158)',badge:0,dock:true,page:0},
     {id:'messages',name:'Messages',icon:'💬',bg:'linear-gradient(135deg,#34C759,#30D158)',badge:0,dock:true,page:0},
-    {id:'safari',name:'Safari',icon:'🧭',bg:'linear-gradient(135deg,#0A84FF,#5E5CE6)',badge:0,dock:true,page:0},
+    {id:'safari',name:'Kay Browser',icon:'🧭',bg:'linear-gradient(135deg,#0A84FF,#5E5CE6)',badge:0,dock:true,page:0},
     {id:'music',name:'Music',icon:'🎵',bg:'linear-gradient(135deg,#FF375F,#FF9F0A)',badge:0,dock:true,page:0},
     {id:'kaybook',name:'KayBook',icon:'📘',bg:'linear-gradient(135deg,#1877F2,#0A84FF)',badge:0,page:0},
     {id:'kaychat',name:'KayChat',icon:'💚',bg:'linear-gradient(135deg,#25D366,#128C7E)',badge:0,page:0},
@@ -49,6 +49,8 @@ if (!installedApps.some(function (app) { return app.id === 'widgetflow'; })) {
 }
 
 for(const app of installedApps)if(app.id==='widgetflow'){app.name='WidgetFlow';app.bg='#23483b';}
+if(!installedApps.some(a=>a.id==='safari'))installedApps.push({id:'safari',name:'Kay Browser',icon:'◈',bg:'#315a50',badge:0,page:0});
+for(const app of installedApps)if(app.id==='safari'){app.name='Kay Browser';app.bg='#315a50';}
 let dockApps = installedApps.filter(a => a.dock);
 let wallpapers; try { wallpapers = JSON.parse(localStorage.getItem('kayv3_wallpapers')||'[]'); } catch(e) { wallpapers = []; }
 let currentWallpaper; try { currentWallpaper = localStorage.getItem('kayv3_wallpaper'); } catch(e) {}
