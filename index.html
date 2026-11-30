@@ -418,7 +418,7 @@
         <form id="accountForm" autocomplete="on">
           <div id="kayIdentityFields"><label class="account-label" for="kayIdInput">Kay ID</label>
           <div class="kay-id-field"><input class="account-input" id="kayIdInput" name="username" type="text" placeholder="yourname" autocomplete="username" maxlength="28" aria-describedby="kayIdHint" autocapitalize="none" autocorrect="off" spellcheck="false"><span aria-hidden="true">.kay</span></div><p id="kayIdHint" class="kay-id-hint">3–24 characters. .kay is added automatically.</p></div>
-          <div id="kayCredentialsFields"><div id="kayEmailFields" hidden><label class="account-label" for="kayEmailInput">Email address</label><input class="account-input" id="kayEmailInput" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><p class="kay-id-hint">Private, used for verification and sign-in.</p></div><label class="account-label" for="kayPasswordInput">Password</label>
+          <div id="kayCredentialsFields"><div id="kayEmailFields" hidden><label class="account-label" for="kayEmailInput">Email address</label><input class="account-input" id="kayEmailInput" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><p class="kay-id-hint">Private sign-in email. Email ownership is not verified in password-only mode.</p></div><label class="account-label" for="kayPasswordInput">Password</label>
           <input class="account-input" id="kayPasswordInput" name="password" type="password" placeholder="At least 8 characters" minlength="8" required>
           </div>
           <div class="account-error" id="accountError" role="alert"></div>
@@ -426,7 +426,7 @@
         </form>
         <button class="account-secondary" id="accountModeToggle" type="button">Create a Kay ID</button>
         <button class="account-secondary" id="accountEmailToggle" type="button">Sign in with email instead</button>
-        <div class="account-note">Passwords are handled by Supabase Auth and are never stored on this device. Sessions stay active until you sign out, clear site data, or reset the device.</div>
+        <div class="account-note">Passwords are handled by Supabase Auth and are never stored on this device. Your session is checked before opening KayPhone.</div>
       </div>
     </div>
 
