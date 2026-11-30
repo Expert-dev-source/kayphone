@@ -1,5 +1,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const runtimeAssets = {'/npm/react@18.3.1/umd/react.production.min.js':'node_modules/react/umd/react.production.min.js','/npm/react-dom@18.3.1/umd/react-dom.production.min.js':'node_modules/react-dom/umd/react-dom.production.min.js','/npm/@babel/standalone@7.26.10/babel.min.js':'node_modules/@babel/standalone/babel.min.js'};
 
 const scenarios = [
   ['Chromium compact phone',chromium,{viewport:{width:320,height:568},hasTouch:true,isMobile:true}],
@@ -18,6 +20,7 @@ for(const [name,engine,options] of scenarios){
     // Local-mode regression: no credentials or production network traffic.
     await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
+      if(url.origin==='https://cdn.jsdelivr.net'&&runtimeAssets[url.pathname])return route.fulfill({contentType:'application/javascript',body:await readFile(runtimeAssets[url.pathname])});
       if(url.origin!=='http://127.0.0.1:4173')return route.abort();
       if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
       return route.continue();
@@ -54,6 +57,23 @@ for(const [name,engine,options] of scenarios){
     await page.locator('.kay-orbit-launch').click();
     await page.locator('[data-orbit-action="space"]').click();
     await page.locator('#view-space.open').waitFor();
+    await page.locator('#view-space .app-view-back').click();
+    await page.locator('#view-space.open').waitFor({state:'detached'});
+    await page.locator('.page-dot[data-page="2"]').click();
+    await page.locator('.app-item[data-appid="studio"]').click();
+    await page.locator('#view-studio.open').waitFor();
+    await page.locator('#studioRun').click();
+    const preview=page.frameLocator('#studioPreview iframe');
+    await preview.getByRole('button',{name:'Count 0'}).click({timeout:30000});
+    await preview.getByRole('button',{name:'Count 1'}).waitFor();
+    await page.locator('#studioName').fill('Test React App');
+    await page.locator('#studioInstall').click();
+    await page.locator('#studioStatus').getByText('Test React App installed on Home.').waitFor();
+    await page.locator('#view-studio .app-view-back').click();
+    await page.locator('#view-studio.open').waitFor({state:'detached'});
+    await page.getByRole('button',{name:'Test React App',exact:true}).click();
+    await page.frameLocator('.app-view.open .kay-custom-host iframe').getByRole('button',{name:'Count 0'}).click({timeout:30000});
+    await page.frameLocator('.app-view.open .kay-custom-host iframe').getByRole('button',{name:'Count 1'}).waitFor();
     const bounds=await page.locator('#phone').boundingBox();
     assert.ok(bounds.x>=-1&&bounds.y>=-1&&bounds.x+bounds.width<=options.viewport.width+1&&bounds.y+bounds.height<=options.viewport.height+1,'Phone exceeds viewport');
     assert.deepEqual(missing,[],'Missing local assets');
