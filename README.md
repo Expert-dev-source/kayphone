@@ -91,13 +91,13 @@ KayPhone is a static site with no build step.
 5. Leave the framework preset as **Other** or **Static HTML**.
 6. Before testing the site, open the deployment URL followed by `/css/style.css`. It must show CSS text, not a 404 page. Also test `/js/data.js`.
 7. Deploy.
-8. Configure `js/config.js` in the repository with your Supabase URL and anon public key, then push a new commit when you change it.
+8. In Vercel Project Settings → Environment Variables, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then redeploy. The build generates `dist/js/config.js`; never commit real credentials.
 
 Every push to the connected GitHub branch triggers a new Vercel deployment.
 
 The repository includes `vercel.json` for the static project root. If the live page appears as unstyled text and the browser console reports `/css/style.css` or `/js/*.js` as 404, the Vercel **Root Directory** is wrong; set it to `kayphone`, redeploy, and purge the browser cache.
 
-> Vercel environment variables named `SUPABASE_URL` and `SUPABASE_ANON_KEY` do not automatically appear in this plain static browser app. The current implementation reads `window.KAYPHONE_CONFIG` from `js/config.js`. A future build step can inject environment variables if you want to keep configuration out of source files.
+Vercel runs `node scripts/build.mjs` and serves `dist`. Both variables are required for cloud mode; legacy `SUPABASE_ANON_KEY` is accepted. Secret/service-role keys are rejected. With neither variable set, the build uses local mode. For local static development, copy `js/config.example.js` to the ignored `js/config.js`.
 
 ## Home screen map
 
@@ -231,8 +231,38 @@ Kay Studio supports importing individual source files or a folder, editing files
 | JSX / TSX | React 18 components or an explicit ReactDOM root |
 | CSS / JSON | Relative imports from source modules |
 
-The runtime transpiles TypeScript syntax but does not perform TypeScript type checking. It supports React, ReactDOM and relative JS/JSX/TS/TSX/CSS/JSON imports; npm installation, arbitrary package dependencies, Vite/Next.js build pipelines, ZIP import, backend processes and external API access are not supported. Select a source entry such as `src/main.tsx` or `App.tsx` rather than a Vite HTML bootstrap file. Source imports are limited to 80 files and 2 MB. React/Babel dependencies are version-pinned and fetched from jsDelivr when a source app runs.
+The runtime transpiles TypeScript syntax but does not perform TypeScript type checking. It supports React, ReactDOM and relative JS/JSX/TS/TSX/CSS/JSON imports; automatic npm installation, arbitrary remote package dependencies, Vite/Next.js build pipelines, backend processes and external API access are not supported. Select a source entry such as `src/main.tsx` or `App.tsx` rather than a Vite HTML bootstrap file. Source imports are limited to 80 files and 2 MB. ZIP archives up to 8 MB can be imported and exported; compressed archives require browser support for raw DEFLATE decompression. Export uses uncompressed ZIP for compatibility. Drafts are automatically saved locally. React/Babel dependencies are version-pinned and fetched from jsDelivr when a source app runs.
 
 All custom apps, including previously uploaded HTML, now run in an opaque-origin sandbox without same-origin access, device permissions or the old fake Firebase adapter. Older HTML apps that rely on remote scripts, persistent storage or APIs may need changes. Installed apps remain local in IndexedDB, and the runtime does not grant access to Kay ID credentials.
 
-The Aurora smoke workflow uses seven browser/viewport scenarios and exercises the React/TSX sample, state changes, installation and launch. Verify the actual run result before release.
+The Aurora smoke workflow uses seven browser/viewport scenarios and exercises a ZIP-imported React/TSX project, vendored dependency, state changes, installation and launch, plus a Chromium offline shell check. Verify the actual run result before release.
+
+### Local dependencies and offline shell
+
+For browser-compatible packages that you have already downloaded, place their source under `vendor/` and add `kay.dependencies.json` at the project root, e.g. `{"my-math":"vendor/math.ts"}`. Imports such as `import { add } from 'my-math'` then resolve locally. This is not a complete npm package manager; packages that require Node APIs, build plugins or missing transitive dependencies cannot run as-is.
+
+The installable shell uses a versioned service worker cache containing only public static UI files, not configuration, accounts, cloud responses, or user records. Once cached, local shell features can reopen offline. React/TypeScript runtime CDN dependencies, cloud apps and maps still require connectivity. Bump the service worker cache version on shell releases. An offline badge indicates network status. The device passcode remains a local UI lock rather than hardware-grade security.
+
+### Real apps and private data
+
+Signed-in Notes, Reminders and Calendar now use their existing Supabase tables, with create/edit/delete and task completion. Guest data stays local and is not automatically copied into a Kay account. Files supports authenticated upload, download and deletion from the private files bucket (20 MB maximum per file). The UI reports failed saves rather than silently falling back to local storage.
+
+For an existing KayPhone database, apply [kay-private-data-hardening.sql](supabase/kay-private-data-hardening.sql) after the base schema and social migration. The script adds restrictive ownership and private storage policies, and limits shared room reads to signed-in, non-anonymous accounts. **Shared rooms are not private messages or end-to-end encrypted.** Verify with two distinct test accounts and an unauthenticated client before releasing. Never apply this script to a database belonging to a different product.
+
+The dialer opens the device's telephone handler; it does not independently make calls. Stocks is a saved symbol watchlist with external quotes, not a live market feed. KayPay does not hold funds or process payments.
+
+### App completion pass: WidgetFlow, KayChat, media and AI
+
+WidgetFlow is a first-party website launcher at https://widgetflow.co/ (not the old widget embed). It opens on its own origin in a separate browser context; KayPhone does not receive WidgetFlow credentials. KayChat now uses a separate direct-message table; Messages remains shared rooms. Direct messages are access-controlled, not end-to-end encrypted. KayGram requires a photo, KayTok/KayTube require MP4 or WebM video. Published media is shared with signed-in members, not private to the author. Existing text-only posts are retained. The media bucket has a 20 MB limit; videos are played as uploaded, not transcoded. Moderation, spam controls, reporting and group chat are not complete, so keep this at test-account scope until those are addressed.
+
+After the base schema and existing private-data hardening script, apply these SQL Editor scripts in this order to **the KayPhone project only**:
+
+1. `supabase/kay-direct-chat.sql`
+2. `supabase/kay-social-media.sql`
+3. `supabase/kay-ai-quota.sql` (only required for cloud AI).
+
+Verify access with two test accounts and an unauthenticated client before deployment. No SQL was applied to a hosted database during this pass.
+
+Cloud AI is disabled by default. To enable it after the quota migration is verified, set **server-only** `AI_GATEWAY_API_KEY` (use a dedicated key with a hard spend limit) and `KAY_AI_ENABLED=true` in Vercel. The server uses GPT-4.1 mini, verifies the Kay ID session before consuming one of 10 UTC daily account slots, then sends only the explicitly submitted prompt. Failed provider calls still consume a slot. No user files or account records are passed to the model; no model output can execute device actions. Set a provider budget and review abuse controls before public activation. API key must never be included in the static client. Browser-only tests cannot prove database permissions or live provider connectivity.
+
+Clock includes world time, timer and stopwatch while the page is open. Voice recordings are downloadable or explicitly saved to private Files. Health supports temporary manual check-ins, not medical device integration. KayPay is intentionally disabled: no payment provider or wallet custody service is configured. Kay Studio still does not support arbitrary npm installs or server-side apps.

@@ -22,10 +22,11 @@ for(const [name,engine,options] of scenarios){
       const url=new URL(route.request().url());
       if(url.origin==='https://cdn.jsdelivr.net'&&runtimeAssets[url.pathname])return route.fulfill({contentType:'application/javascript',body:await readFile(runtimeAssets[url.pathname])});
       if(url.origin!=='http://127.0.0.1:4173')return route.abort();
+      if(url.pathname==='/sw.js')return route.abort();
       if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
       return route.continue();
     });
-    const page=await context.newPage();
+    const page=await context.newPage();page.setDefaultTimeout(12000);
     const errors=[];const missing=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.url().startsWith('http://127.0.0.1:4173')&&r.status()>=400&&!r.url().endsWith('favicon.ico'))missing.push(r.url());});
@@ -39,10 +40,17 @@ for(const [name,engine,options] of scenarios){
     await page.locator('.kay-orbit-launch').click();
     await page.locator('#kayOrbit.open').waitFor();
     await page.locator('[data-orbit-look="ocean"]').click();
+    await page.locator('[data-custom="kayIcons"][data-value="mono"]').click();
+    await page.locator('[data-custom="kayDensity"][data-value="compact"]').click();
+    await page.locator('[data-custom="kayBackdrop"][data-value="mesh"]').click();
+    await page.locator('[data-custom="kayClock"][data-value="thin"]').click();
+    assert.equal(await page.locator('body').getAttribute('data-kay-icons'),'mono');
+    assert.equal(await page.locator('body').getAttribute('data-kay-density'),'compact');
     assert.equal(await page.locator('body').getAttribute('data-kay-look'),'ocean');
     await page.locator('#kayMotionToggle').click();
     assert.equal(await page.locator('body').getAttribute('data-kay-motion'),'off');
     await page.locator('[data-orbit-action="close"]').click();
+    await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'-home.png'});
     await page.locator('.page-dot[data-page="1"]').click();
     assert.equal(await page.evaluate(()=>State.homePage),1);
     await page.locator('.page-dot[data-page="2"]').click();
@@ -62,6 +70,9 @@ for(const [name,engine,options] of scenarios){
     await page.locator('.page-dot[data-page="2"]').click();
     await page.locator('.app-item[data-appid="studio"]').click();
     await page.locator('#view-studio.open').waitFor();
+    const zip=await page.evaluate(async()=>Array.from(new Uint8Array(await KayZip.write({'App.tsx':"import React,{useState} from 'react'; import {increment} from 'kay-math'; export default function App(){const [count,setCount]=useState<number>(0);return <button onClick={()=>setCount(increment(count))}>Count {count}</button>}",'vendor/math.ts':'export const increment=(n:number)=>n+1;','kay.dependencies.json':JSON.stringify({'kay-math':'vendor/math.ts'})}).arrayBuffer())));
+    await page.locator('#studioFileInput').setInputFiles({name:'project.zip',mimeType:'application/zip',buffer:Buffer.from(zip)});
+    await page.locator('#studioStatus').getByText('ZIP imported.',{exact:false}).waitFor();
     await page.locator('#studioRun').click();
     const preview=page.frameLocator('#studioPreview iframe');
     await preview.getByRole('button',{name:'Count 0'}).click({timeout:30000});
@@ -79,12 +90,38 @@ for(const [name,engine,options] of scenarios){
     assert.deepEqual(missing,[],'Missing local assets');
     assert.deepEqual(errors,[],'Runtime errors');
     await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'.png'});
+
     await page.reload();
     await page.locator('#faceIdContainer').waitFor();
     assert.equal(await page.locator('body').getAttribute('data-kay-look'),'ocean');
     assert.equal(await page.locator('body').getAttribute('data-kay-motion'),'off');
+    assert.equal(await page.locator('body').getAttribute('data-kay-icons'),'mono');
+    assert.equal(await page.locator('body').getAttribute('data-kay-density'),'compact');
+    assert.equal(await page.locator('body').getAttribute('data-kay-backdrop'),'mesh');
+    assert.equal(await page.locator('body').getAttribute('data-kay-clock'),'thin');
     console.log('PASS '+name);
   }catch(error){failed++;console.error('FAIL '+name,error);}
   finally{await browser.close();}
 }
+// Isolated shell-only offline check with real service worker, no account credentials.
+const offlineBrowser=await chromium.launch({headless:true});
+try {
+ const context=await offlineBrowser.newContext({viewport:{width:390,height:844}});
+ const page=await context.newPage();page.setDefaultTimeout(15000);
+ await context.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
+ await page.goto('http://127.0.0.1:4173');
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);
+ await page.reload();
+ await page.locator('#kayOfflineNotice').waitFor({state:'visible'});
+ await page.locator('#onboarding.open').waitFor({state:'visible'});
+ await page.locator('#onboardingSkip').click();
+ await page.locator('#faceIdContainer').click();
+ await page.locator('#passcodeOverlay.open').waitFor();
+ for(const digit of '123456')await page.locator('.passcode-key[onclick="enterPasscode(\''+digit+'\')"]').click();
+ await page.locator('#screen-home.active').waitFor();
+ console.log('PASS offline shell');
+} catch(error){failed++;console.error('FAIL offline shell',error);}
+finally{await offlineBrowser.close();}
 if(failed)process.exitCode=1;

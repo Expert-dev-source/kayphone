@@ -16,7 +16,7 @@ Apps.phone = {
         '<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;background:var(--ios-green);" onclick="callNumber()">📞</div>' +
         '<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;background:rgba(255,255,255,0.1);color:#fff;" onclick="dialerClear()">✕</div>' +
       '</div>' +
-      '<div style="padding:20px;"><div style="font-size:16px;font-weight:700;margin-bottom:12px;color:#fff;">Recent</div><div id="recentCalls"></div></div>'
+      '<div style="padding:20px;"><div style="font-size:16px;font-weight:700;margin-bottom:12px;color:#fff;">Dialer history</div><div id="recentCalls"></div></div>'
     );
     setTimeout(() => view.classList.add('open'), 10);
     State.currentApp = 'phone';
@@ -34,9 +34,11 @@ function dialerClear() { State.dialerNumber = ''; document.getElementById('diale
 function callNumber() {
   if (!State.dialerNumber) return;
   haptic('success');
-  showToast('📞', 'Calling ' + State.dialerNumber + '...');
+  if(!/^[+0-9*#]{1,32}$/.test(State.dialerNumber))return;
+  showToast('📞', 'Opening your device dialer');
+  const link=document.createElement('a');link.href='tel:'+State.dialerNumber.replace(/#/g,'%23');link.click();
   const recents = JSON.parse(localStorage.getItem('kayv3_recents') || '[]');
-  recents.unshift({number:State.dialerNumber, time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), type:'outgoing'});
+  recents.unshift({number:State.dialerNumber, time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), type:'dialer handoff'});
   localStorage.setItem('kayv3_recents', JSON.stringify(recents.slice(0, 20)));
   renderRecentCalls();
 }
@@ -44,7 +46,7 @@ function renderRecentCalls() {
   const el = document.getElementById('recentCalls');
   if (!el) return;
   const recents = JSON.parse(localStorage.getItem('kayv3_recents') || '[]');
-  if (!recents.length) { el.innerHTML = '<div style="color:var(--ios-text-secondary);padding:20px;text-align:center;">No recent calls</div>'; return; }
+  if (!recents.length) { el.innerHTML = '<div style="color:var(--ios-text-secondary);padding:20px;text-align:center;">No dialer history</div>'; return; }
   // FIX: build call button onclick safely
   el.innerHTML = recents.map(function(r) {
     return '<div style="display:flex;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);color:#fff;">' +
@@ -74,14 +76,14 @@ Apps.messages = {
         '</div>' +
         '<div style="margin-top:8px;font-size:12px;color:var(--ios-text-secondary);">Chatting as <span id="msgDisplayName">...</span> · <span id="msgChangeName" style="color:var(--ios-blue);cursor:pointer;">change</span></div>' +
       '</div>' +
-      '<div style="padding:0 16px 8px;font-size:13px;font-weight:600;color:var(--ios-text-secondary);">Active rooms</div>' +
+      '<div style="padding:0 16px 8px;font-size:13px;font-weight:600;color:var(--ios-text-secondary);">Shared rooms · visible to all signed-in members</div>' +
       '<div id="msgList" style="display:flex;flex-direction:column;gap:2px;"></div>'
     );
     setTimeout(() => view.classList.add('open'), 10);
     State.currentApp = 'messages';
     renderMessages();
     const nameEl = document.getElementById('msgDisplayName');
-    if (nameEl && Supa.isConfigured) nameEl.textContent = await Supa.getDisplayName();
+    if (nameEl) nameEl.textContent = Supa.isConfigured ? await Supa.getDisplayName() : 'Local mode';
   },
   close: function() {
     const v = document.getElementById('view-messages');
@@ -93,17 +95,17 @@ Apps.messages = {
 async function renderMessages() {
   const list = document.getElementById('msgList');
   if (!list) return;
-  if (!Supa.isConfigured) {
+  if (!Supa.isConfigured || !Supa.getUser()) {
     list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">' +
       '<div style="font-size:40px;margin-bottom:10px;">💬</div>' +
       '<div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:6px;">Messages needs Supabase</div>' +
-      '<div style="font-size:13px;">Add your project URL and anon key to js/config.js to enable live chat.</div>' +
+      '<div style="font-size:13px;">Connect Kay ID to use live rooms.</div>' +
     '</div>';
     return;
   }
   const rooms = await Supa.messages.listConversations();
   if (!rooms.length) {
-    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">No rooms yet — join one above to create it.</div>';
+    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">No shared rooms yet — join one above to create it. Do not share private information.</div>';
     return;
   }
   list.innerHTML = rooms.map(function(r) {
@@ -155,12 +157,14 @@ async function openChat(conversationId, roomName) {
   if (currentChatChannel) { Supa.messages.unsubscribe(currentChatChannel); currentChatChannel = null; }
   renderedMessageIds = new Set();
   const history = await Supa.messages.listMessages(conversationId);
+  if(!view.isConnected||State.currentChat!==conversationId)return;
   history.forEach(m => renderedMessageIds.add(m.id));
   paintChatMessages(history);
   currentChatChannel = Supa.messages.subscribe(conversationId, function(newMsg) {
     if (State.currentChat !== conversationId) return;
     appendChatMessage(newMsg);
   });
+  view.kayCleanup=()=>{if(currentChatChannel){Supa.messages.unsubscribe(currentChatChannel);currentChatChannel=null;}if(State.currentChat===conversationId)State.currentChat=null;};
 }
 
 function chatBubbleHtml(m) {
@@ -213,25 +217,17 @@ async function sendMessage() {
 // ===== SAFARI =====
 Apps.safari = {
   open: function() {
-    const view = getOrCreateView('safari', 'Safari',
-      '<div style="display:flex;gap:8px;padding:0 16px 12px;align-items:center;">' +
-        '<input type="text" id="browserUrl" placeholder="Search or enter address" value="google.com" style="flex:1;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;color:#fff;font-size:14px;outline:none;">' +
-        '<button style="background:var(--ios-blue);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;" onclick="loadBrowser()">Go</button>' +
-      '</div>' +
-      '<iframe style="width:100%;height:calc(100% - 60px);border:none;background:#fff;" id="browserFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="https://www.google.com/webhp?igu=1"></iframe>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'safari';
-  },
-  close: function() { const v = document.getElementById('view-safari'); if(v) v.classList.remove('open'); State.currentApp = null; }
+    return appViewOpen('safari','Kay Browser','<div class="utility-shell"><div class="utility-card"><small>KAY / BROWSE</small><b>Open a website</b><span>Search the web or enter an address. Sites open in a new browser tab because many websites block embedded browsing.</span><form id="kayBrowseForm"><input type="text" id="browserUrl" placeholder="Search or enter address" aria-label="Website or search" autocomplete="off"><button type="submit">Open website</button></form></div></div>');
+  },close:function(){safeCloseView('safari');}
 };
-function loadBrowser() {
-  const url = document.getElementById('browserUrl').value;
-  const frame = document.getElementById('browserFrame');
-  if (url.includes('.')) { frame.src = url.startsWith('http') ? url : 'https://' + url; }
-  else { frame.src = 'https://www.google.com/search?q=' + encodeURIComponent(url); }
+function loadBrowser(){
+ const input=document.getElementById('browserUrl'),raw=input?.value.trim();
+ if(!raw)return;
+ let url;
+ try{url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!['http:','https:'].includes(url.protocol)||!url.hostname.includes('.')||url.username||url.password)throw Error('Use search');}catch(_){url=new URL('https://www.google.com/search?q='+encodeURIComponent(raw));}
+ window.open(url.href,'_blank','noopener,noreferrer');
 }
-
+document.addEventListener('submit',e=>{if(e.target.id==='kayBrowseForm'){e.preventDefault();loadBrowser();}});
 // ===== MUSIC =====
 Apps.music = {
   open: function() {
@@ -240,10 +236,10 @@ Apps.music = {
         '<div style="width:260px;height:260px;border-radius:12px;margin:0 auto 30px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:80px;box-shadow:0 20px 60px rgba(0,0,0,0.4);position:relative;overflow:hidden;" id="musicArt">🎵' +
           '<canvas id="realVisualizer" width="260" height="80" style="position:absolute;bottom:0;left:0;"></canvas>' +
         '</div>' +
-        '<div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;" id="musicTitle">Midnight City</div>' +
-        '<div style="font-size:16px;color:var(--ios-text-secondary);margin-bottom:30px;" id="musicArtist">M83</div>' +
+        '<div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;" id="musicTitle">No track selected</div>' +
+        '<div style="font-size:16px;color:var(--ios-text-secondary);margin-bottom:30px;" id="musicArtist">Import audio to start</div>' +
         '<div style="padding:0 30px;margin-bottom:8px;"><div style="width:100%;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;position:relative;cursor:pointer;" onclick="seekMusic(event)" id="musicProgress"><div style="position:absolute;left:0;top:0;height:100%;width:0%;background:#fff;border-radius:2px;" id="musicBar"></div></div></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:0 30px;font-size:12px;color:var(--ios-text-secondary);margin-bottom:24px;"><span id="musicCurrent">0:00</span><span id="musicDuration">3:45</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:0 30px;font-size:12px;color:var(--ios-text-secondary);margin-bottom:24px;"><span id="musicCurrent">0:00</span><span id="musicDuration">0:00</span></div>' +
         '<div style="display:flex;justify-content:center;align-items:center;gap:40px;">' +
           '<span style="font-size:28px;color:#fff;cursor:pointer;" onclick="prevTrack()">⏮</span>' +
           '<span style="width:64px;height:64px;background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;" id="playBtn" onclick="toggleMusic()">▶</span>' +
@@ -271,7 +267,7 @@ function renderPlaylist() {
   pl.innerHTML = State.musicPlaylist.map(function(track, i) {
     return '<div style="display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,0.05);border-radius:10px;margin-bottom:6px;cursor:pointer;color:#fff;" onclick="playTrack(' + i + ')">' +
       '<div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:16px;">🎵</div>' +
-      '<div style="flex:1;"><div style="font-size:14px;font-weight:600;">' + track.name + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + track.artist + '</div></div>' +
+      '<div style="flex:1;"><div style="font-size:14px;font-weight:600;">' + escapeHtml(track.name) + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + escapeHtml(track.artist) + '</div></div>' +
       (i === State.musicIndex ? '<span style="color:var(--ios-blue);">▶</span>' : '') +
     '</div>';
   }).join('');
@@ -294,6 +290,7 @@ function playTrack(index) {
   updateRealProgress();
 }
 function toggleMusic() {
+  if(!audioPlayer&&!State.musicPlaylist.length){showToast('♫','Import an audio file first.');return;}
   haptic('medium');
   State.musicPlaying = !State.musicPlaying;
   const btn = document.getElementById('playBtn');
@@ -414,8 +411,8 @@ async function renderGallery() {
   const grid = document.getElementById('galleryGrid');
   const countEl = document.getElementById('galleryCount');
   if (!grid) return;
-  if (!Supa.isConfigured) {
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ios-text-secondary);"><div style="font-size:48px;margin-bottom:12px;">🖼️</div><div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Photos needs Supabase</div><div style="font-size:13px;">Add your project URL and anon key to js/config.js.</div></div>';
+  if (!Supa.isConfigured || !Supa.getUser()) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ios-text-secondary);"><div style="font-size:48px;margin-bottom:12px;">🖼️</div><div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Photos needs Supabase</div><div style="font-size:13px;">Connect Kay ID to access your cloud photos.</div></div>';
     if (countEl) countEl.textContent = '';
     return;
   }

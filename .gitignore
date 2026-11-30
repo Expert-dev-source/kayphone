@@ -7,3 +7,10 @@ js/config.local.js
 *.key
 node_modules/
 dist/
+
+# Never commit local credentials or generated deployment assets
+/js/config.js
+/js/config.local.js
+.vercel/
+*.p12
+*.pfx

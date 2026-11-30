@@ -9,7 +9,7 @@ function getOrCreateView(appId, title, html, actions) {
   view.dataset.viewid = appId;
   view.innerHTML =
     '<div class="app-view-header">' +
-      '<div class="app-view-back" data-closeid="' + appId + '"><span>←</span></div>' +
+      '<button type="button" class="app-view-back" aria-label="Back" data-closeid="' + appId + '"><span>←</span></button>' +
       '<span class="app-view-title">' + title + '</span>' +
       (actions ? '<div class="app-view-actions">' + actions + '</div>' : '') +
     '</div>' +
@@ -33,18 +33,24 @@ function openAssistant() {
   if (!view) return;
   view.classList.add('open');
   renderAssistantHistory();
+  if(!document.getElementById('kayCloudAI')){
+    const control=document.createElement('button');control.id='kayCloudAI';control.type='button';control.textContent='Ask cloud AI';
+    const input=document.getElementById('assistantInput');input.parentElement.append(control);
+    control.addEventListener('click',async()=>{const prompt=input.value.trim();if(!prompt)return;if(!Supa.getUser()){addAssistantMessage('assistant','Sign in with Kay ID to use cloud AI.');return;}if(prompt.length>2000){addAssistantMessage('assistant','Use at most 2,000 characters.');return;}if(!confirm('Send this prompt to the cloud AI provider? Do not include confidential information.'))return;const account=Supa.getUser().id;control.disabled=true;input.value='';addAssistantMessage('user',prompt);try{const answer=await Supa.askCloudAI(prompt);if(Supa.getUser()?.id===account)addAssistantMessage('assistant',answer);}catch(e){if(Supa.getUser()?.id===account)addAssistantMessage('assistant',e.message||'Cloud AI unavailable.');}finally{control.disabled=false;}});
+  }
   const input = document.getElementById('assistantInput');
   if (input) setTimeout(function() { input.focus(); }, 180);
   if (!kayAssistantHistory.length) {
     addAssistantMessage('assistant', 'Hi, I’m Kay AI. I can open apps, check your time and weather, control Focus, adjust volume, and help you find your way around KayPhone.');
   }
   const status = document.getElementById('assistantStatus');
-  if (status) status.textContent = ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'On-device assistant · voice ready' : 'On-device assistant · text mode';
+  if (status) status.textContent = ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'Local commands · voice ready' : 'Local commands · text mode';
 }
 
 function closeAssistant() {
   const view = document.getElementById('assistantView');
   if (view) view.classList.remove('open');
+  if(State.currentApp==='assistant')State.currentApp=null;
   stopAssistantListening();
   if (window.speechSynthesis) window.speechSynthesis.cancel();
 }
@@ -161,3 +167,6 @@ document.addEventListener('keypress', function(e) {
 
 // ===== APP DEFINITIONS =====
 const Apps = {};
+
+// Cleanup when views are closed or replaced, including navigation away from media apps.
+new MutationObserver(records=>{const cleanup=v=>{if(v&&typeof v.kayCleanup==='function'){const fn=v.kayCleanup;v.kayCleanup=null;try{fn();}catch(e){console.warn('App cleanup:',e.message);}}};for(const r of records){if(r.type==='attributes'&&r.target.matches('.app-view')&&!r.target.classList.contains('open'))cleanup(r.target);for(const n of r.removedNodes||[])if(n instanceof Element){if(n.matches('.app-view'))cleanup(n);n.querySelectorAll('.app-view').forEach(cleanup);}}}).observe(document.getElementById('appViews'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});

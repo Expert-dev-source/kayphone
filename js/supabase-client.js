@@ -89,7 +89,7 @@ const Supa = (function () {
     });
     if (error) return { error: error };
     if (!data.user) return { error: new Error('Kay ID could not be created.') };
-    currentUser = data.user;
+    currentUser = data.session ? data.user : null;
     if (data.session) await ensureProfile();
     return { user: data.user, session: data.session, needsConfirmation: !data.session };
   }
@@ -132,7 +132,7 @@ const Supa = (function () {
   const social = {
     listPosts: async function (network, limit) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID to load Kay Social.');
-      let query = client.from('social_posts').select('id, author_id, network, content, media_url, created_at').order('created_at', { ascending: false }).limit(limit || 30);
+      let query = client.from('social_posts').select('id, author_id, network, content, media_url, media_path, created_at').order('created_at', { ascending: false }).limit(limit || 30);
       if (network) query = query.eq('network', network);
       const posts = await query;
       if (posts.error || !posts.data || !posts.data.length) return posts;
@@ -141,11 +141,29 @@ const Supa = (function () {
       posts.data.forEach(p => { p.profiles = byId[p.author_id] || {}; });
       return posts;
     },
-    createPost: async function (network, content, mediaUrl) {
+    createPost: async function (network, content, mediaUrl, mediaPath) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before posting.');
       const body = String(content || '').trim();
       if (!body || body.length > 2000) return socialError('Write between 1 and 2,000 characters.');
-      return await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', content: body, media_url: mediaUrl || null }).select('id, author_id, network, content, media_url, created_at').single();
+      return await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', content: body, media_url: mediaUrl || null, media_path: mediaPath || null }).select('id, author_id, network, content, media_url, media_path, created_at').single();
+    },
+    async publishMedia(network,body,file){
+      if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to publish.');
+      const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
+      if(!file||!types[file.type]||file.size>20*1024*1024||file.size===0)return socialError('Choose an image or MP4/WebM video up to 20 MB.');
+      if(network==='kaygram'&&!file.type.startsWith('image/')||['kaytok','kaytube'].includes(network)&&!file.type.startsWith('video/'))return socialError('Choose the required media type.');
+      const path=currentUser.id+'/'+crypto.randomUUID()+'.'+types[file.type];
+      const bucket=client.storage.from('kay-social-media');
+      const upload=await bucket.upload(path,file,{contentType:file.type,upsert:false});
+      if(upload.error)return socialError('Media upload failed. Check storage setup and connectivity.');
+      const result=await social.createPost(network,body,null,path);
+      if(result.error)await bucket.remove([path]);
+      return result;
+    },
+    async mediaUrl(path){
+      if(!client||!currentUser||currentUser.is_anonymous||!(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(path)))return null;
+      const {data,error}=await client.storage.from('kay-social-media').createSignedUrl(path,300);
+      return error?null:data.signedUrl;
     },
     toggleLike: async function (postId) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before liking posts.');
@@ -185,11 +203,11 @@ const Supa = (function () {
   function userTable(tableName) {
     return {
       list: async function (orderCol, ascending) {
-        if (!client || !currentUser) return [];
+        if (!client || !currentUser || currentUser.is_anonymous) throw Error('Sign in with Kay ID.');
         const { data, error } = await client.from(tableName).select('*')
           .eq('user_id', currentUser.id)
           .order(orderCol || 'created_at', { ascending: ascending !== false });
-        if (error) { console.error('[Supa] list', tableName, error.message); return []; }
+        if (error) throw Error('Could not load cloud records. Check your connection and database setup.');
         return data || [];
       },
       insert: async function (row) {
@@ -201,15 +219,16 @@ const Supa = (function () {
       },
       update: async function (id, patch) {
         if (!client || !currentUser) return null;
-        const { data, error } = await client.from(tableName).update(patch).eq('id', id).eq('user_id', currentUser.id).select().single();
+        const safePatch = {...patch}; delete safePatch.user_id; delete safePatch.id;
+        const { data, error } = await client.from(tableName).update(safePatch).eq('id', id).eq('user_id', currentUser.id).select().single();
         if (error) { console.error('[Supa] update', tableName, error.message); return null; }
         return data;
       },
       remove: async function (id) {
         if (!client || !currentUser) return false;
-        const { error } = await client.from(tableName).delete().eq('id', id).eq('user_id', currentUser.id);
+        const { data, error } = await client.from(tableName).delete().eq('id', id).eq('user_id', currentUser.id).select('id');
         if (error) { console.error('[Supa] delete', tableName, error.message); return false; }
-        return true;
+        return !!data?.length;
       },
     };
   }
@@ -217,7 +236,7 @@ const Supa = (function () {
   // ---------- messages / conversations ----------
   const messages = {
     listConversations: async function () {
-      if (!client) return [];
+      if (!client || !currentUser || currentUser.is_anonymous) return [];
       const { data, error } = await client.from('conversations').select('id, name, created_at').order('created_at', { ascending: false });
       if (error) { console.error('[Supa] listConversations', error.message); return []; }
       return data || [];
@@ -233,7 +252,7 @@ const Supa = (function () {
       return data;
     },
     listMessages: async function (conversationId) {
-      if (!client) return [];
+      if (!client || !currentUser || currentUser.is_anonymous) return [];
       const { data, error } = await client.from('messages').select('*').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200);
       if (error) { console.error('[Supa] listMessages', error.message); return []; }
       return data || [];
@@ -270,6 +289,7 @@ const Supa = (function () {
     return {
       upload: async function (fileNameOrPath, blob, contentType) {
         if (!client || !currentUser) return null;
+        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(fileNameOrPath) || fileNameOrPath==='.' || fileNameOrPath==='..' || blob.size>20*1024*1024) return null;
         const path = currentUser.id + '/' + fileNameOrPath;
         const { error } = await client.storage.from(bucketName).upload(path, blob, {
           contentType: contentType || blob.type || 'application/octet-stream',
@@ -283,13 +303,18 @@ const Supa = (function () {
         const { data, error } = await client.storage.from(bucketName).list(currentUser.id, {
           sortBy: { column: 'created_at', order: 'desc' },
         });
-        if (error) { console.error('[Supa] list storage', bucketName, error.message); return []; }
+        if (error) { if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.'); return []; }
         return (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+      },
+      download: async function(fileName) {
+        if (!client || !currentUser || currentUser.is_anonymous || !/^[a-zA-Z0-9._-]{1,180}$/.test(fileName)) return null;
+        const {data,error}=await client.storage.from(bucketName).download(currentUser.id+'/'+fileName);
+        return error?null:data;
       },
       getSignedUrl: async function (fileName, expiresSeconds) {
         if (!client || !currentUser) return null;
         const path = currentUser.id + '/' + fileName;
-        const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, expiresSeconds || 3600);
+        const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, Math.min(expiresSeconds || 300, 600));
         if (error) { console.error('[Supa] signedUrl', bucketName, error.message); return null; }
         return data.signedUrl;
       },
@@ -303,7 +328,39 @@ const Supa = (function () {
     };
   }
 
+  const direct={
+    async find(kayId){
+      if(!client||!currentUser||currentUser.is_anonymous||!validKayId(kayId))throw Error('Sign in and enter a valid Kay ID.');
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').eq('kay_id',cleanKayId(kayId)).maybeSingle();
+      if(error)throw Error('Could not find Kay ID.');return data;
+    },
+    async list(peer){
+      if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
+      let q=client.from('kay_direct_messages').select('id,sender_id,recipient_id,body,created_at');
+      if(peer){if(!/^[0-9a-f-]{36}$/i.test(peer))throw Error('Invalid recipient');const me=currentUser.id;q=q.or('and(sender_id.eq.'+me+',recipient_id.eq.'+peer+'),and(sender_id.eq.'+peer+',recipient_id.eq.'+me+')');}
+      const {data,error}=await q.order('created_at',{ascending:false}).limit(100);
+      if(error)throw Error('Chat unavailable. Check database setup or connection.');return data||[];
+    },
+    async profiles(ids){
+      if(!client||!currentUser||!ids.length)return [];
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').in('id',ids);
+      if(error)throw Error('Could not load contacts.');return data||[];
+    },
+    async send(peer,body){
+      if(!client||!currentUser||currentUser.is_anonymous||!/^[0-9a-f-]{36}$/i.test(peer)||peer===currentUser.id)throw Error('Invalid recipient.');
+      const value=String(body).trim();if(!value||value.length>2000)throw Error('Enter 1–2,000 characters.');
+      const {error}=await client.from('kay_direct_messages').insert({sender_id:currentUser.id,recipient_id:peer,body:value});
+      if(error)throw Error('Message was not sent. Retry.');
+    }
+  };
   return {
+    direct:direct,
+    async askCloudAI(prompt){
+      if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
+      const {data,error}=await client.auth.getSession();if(error||!data.session?.access_token)throw Error('Sign in again.');
+      const response=await fetch('/api/kay-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(40000)});
+      const result=await response.json().catch(()=>({}));if(!response.ok||typeof result.answer!=='string')throw Error(result.error||'Cloud AI is not available.');return result.answer;
+    },
     isConfigured: isConfigured,
     init: init,
     onReady: onReady,

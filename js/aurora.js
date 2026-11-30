@@ -22,6 +22,19 @@
     calculator:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M8 6h8M8 10h1m6 0h1m-8 4h1m6 0h1m-8 4h1m6 0h1"/>',
     space:'<path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/>',
     maps:'<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
+    kaybook:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M9 7v10m0-5 6-5m-6 5 6 5"/>',
+    kaychat:'<path d="M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/><path d="m8 12 3 3 5-6"/>',
+    kaytok:'<path d="M12 3v12a4 4 0 1 1-4-4m4-8c1 5 4 6 8 6"/><path d="M18 3v2"/>',
+    kaytube:'<rect x="3" y="5" width="18" height="14" rx="5"/><path d="m10 9 5 3-5 3z"/>',
+    kaygram:'<rect x="3" y="3" width="18" height="18" rx="6"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01" stroke-width="3"/>',
+    kaypay:'<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M3 10h18m-13 4h4m3 0h2"/>',
+    voicememos:'<path d="M3 11v2m3-5v8m3-12v16m3-14v12m3-9v6m3-9v12m3-7v2"/>',
+    store:'<path d="M4 8h16l1 13H3zM8 8V6a4 4 0 0 1 8 0v2"/>',
+    health:'<path d="M12 21 4 13C-1 8 6 1 12 7c6-6 13 1 8 6z"/><path d="M5 12h4l2-3 2 6 2-3h4"/>',
+    stocks:'<path d="M3 3v18h18M6 16l5-6 4 3 6-8m-5 0h5v5"/>',
+    assistant:'<path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
+    widgetflow:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 8l3 8 2-5 2 5 3-8"/>',
+    studio:'<path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"/>',
     games:'<path d="M7 8h10c2 0 3 2 4 7s-2 6-5 2H8c-3 4-6 3-5-2s2-7 4-7Z"/><path d="M7 11v5m-2.5-2.5h5M16 12h.01m3 3h.01" />'
   };
   if(window.KayExperience){
@@ -42,6 +55,11 @@
     const button=$('kayMotionToggle');
     if(button){button.textContent=mode==='off'?'Motion: off':'Motion: automatic';button.setAttribute('aria-pressed',String(mode==='off'));}
   }
+  function setOption(key,value,choices){
+    if(!choices.includes(value))value=choices[0];
+    document.body.dataset[key]=value;write('kayos_'+key,value);
+    panel.querySelectorAll('[data-custom="'+key+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===value)));
+  }
   function setWorkspace(mode){
     document.body.dataset.kayWorkspace=mode==='wide'?'wide':'phone';
     write('kayos_workspace',document.body.dataset.kayWorkspace);
@@ -50,7 +68,7 @@
   let lastFocus=null;
   const panel=document.createElement('div');
   panel.className='kay-orbit';panel.id='kayOrbit';panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');
-  panel.innerHTML='<section class="kay-orbit-panel" role="dialog" aria-modal="true" aria-labelledby="kayOrbitTitle"><header class="kay-orbit-top"><div><small>KAY OS 4 / AURORA</small><h2 id="kayOrbitTitle">Quick controls</h2></div><button type="button" data-orbit-action="close" aria-label="Close quick controls">×</button></header><div class="kay-orbit-actions"><button type="button" data-orbit-action="home">Home</button><button type="button" data-orbit-action="recent">Recent apps</button><button type="button" data-orbit-action="search">Search</button><button type="button" data-orbit-action="control">Control center</button><button type="button" data-orbit-action="space">Kay Space</button><button type="button" data-orbit-action="studio">Kay Studio</button><button type="button" data-orbit-action="lock">Lock</button></div><small>Appearance · changes the ambient accents</small><div class="kay-orbit-looks"><button type="button" data-orbit-look="aurora">Aurora</button><button type="button" data-orbit-look="ocean">Ocean</button><button type="button" data-orbit-look="ember">Ember</button></div><button type="button" id="kayMotionToggle" data-orbit-action="motion"></button> <button type="button" id="kayWorkspaceToggle" data-orbit-action="workspace"></button></section>';
+  panel.innerHTML='<section class="kay-orbit-panel" role="dialog" aria-modal="true" aria-labelledby="kayOrbitTitle"><header class="kay-orbit-top"><div><small>KAY OS 4 / AURORA</small><h2 id="kayOrbitTitle">Quick controls</h2></div><button type="button" data-orbit-action="close" aria-label="Close quick controls">×</button></header><div class="kay-orbit-actions"><button type="button" data-orbit-action="home">Home</button><button type="button" data-orbit-action="recent">Recent apps</button><button type="button" data-orbit-action="search">Search</button><button type="button" data-orbit-action="control">Control center</button><button type="button" data-orbit-action="space">Kay Space</button><button type="button" data-orbit-action="studio">Kay Studio</button><button type="button" data-orbit-action="lock">Lock</button></div><small>Appearance · choose your palette</small><div class="kay-orbit-looks"><button type="button" data-orbit-look="aurora">Aurora</button><button type="button" data-orbit-look="ocean">Ocean</button><button type="button" data-orbit-look="ember">Ember</button></div><small>Icon finish</small><div class="kay-orbit-looks"><button type="button" data-custom="kayIcons" data-value="glass">Glass</button><button type="button" data-custom="kayIcons" data-value="solid">Solid</button><button type="button" data-custom="kayIcons" data-value="mono">Mono</button></div><small>Home layout</small><div class="kay-orbit-looks"><button type="button" data-custom="kayDensity" data-value="balanced">Balanced</button><button type="button" data-custom="kayDensity" data-value="compact">Compact</button><button type="button" data-custom="kayDensity" data-value="large">Large</button></div><small>Wallpaper finish</small><div class="kay-orbit-looks"><button type="button" data-custom="kayBackdrop" data-value="prism">Prism</button><button type="button" data-custom="kayBackdrop" data-value="mesh">Mesh</button><button type="button" data-custom="kayBackdrop" data-value="plain">Original</button></div><small>Lock clock</small><div class="kay-orbit-looks"><button type="button" data-custom="kayClock" data-value="bold">Bold</button><button type="button" data-custom="kayClock" data-value="thin">Thin</button><button type="button" data-custom="kayClock" data-value="mono">Mono</button></div><button type="button" id="kayMotionToggle" data-orbit-action="motion"></button> <button type="button" id="kayWorkspaceToggle" data-orbit-action="workspace"></button></section>';
   phone.append(panel);
   function close(restore=true){
     panel.classList.remove('open');panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');
@@ -62,8 +80,14 @@
     lastFocus=document.activeElement;panel.classList.add('open');panel.removeAttribute('inert');panel.setAttribute('aria-hidden','false');
     panel.querySelector('button').focus({preventScroll:true});
   }
-  const button=document.createElement('button');button.type='button';button.className='kay-orbit-launch';button.textContent='✳ Orbit';button.setAttribute('aria-label','Open quick controls');button.addEventListener('click',open);
+  const nav=document.createElement('nav');nav.className='kay-system-nav';nav.setAttribute('aria-label','Kay system navigation');
+  nav.innerHTML='<button type="button" data-system="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg></button><button type="button" data-system="recent" aria-label="Recent apps"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="12" height="14" rx="3"/><path d="M20 8v8"/></svg></button><button type="button" data-system="orbit" aria-label="Customize Kay"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="7" transform="rotate(-35 12 12)"/></svg></button>';
+  phone.append(nav);
+  nav.addEventListener('click',e=>{const action=e.target.closest('[data-system]')?.dataset.system;if(!action||State.locked)return;if(action==='home')goHome();if(action==='recent')openSwitcher();if(action==='orbit')open();});
+  function syncNavigation(){nav.hidden=State.locked||$('accountGate').classList.contains('open')||$('onboarding').classList.contains('open');}
+  const button=document.createElement('button');button.type='button';button.className='kay-orbit-launch';button.textContent='Customize';button.setAttribute('aria-label','Open quick controls');button.addEventListener('click',open);
   function mount(){
+    syncNavigation();
     const header=phone.querySelector('.kay-home-top');if(header&&!header.contains(button))header.append(button);
     const time=$('lockTime'),date=$('lockDate');
     const now=new Date(),t=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:false}),d=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
@@ -71,8 +95,11 @@
     if(date&&date.textContent!==d)date.textContent=d;
   }
   setLook(read('kayos_aurora_look','aurora'));setMotion(read('kayos_aurora_motion','auto'));setWorkspace(read('kayos_workspace','wide'));
+  const options={kayIcons:['glass','solid','mono'],kayDensity:['balanced','compact','large'],kayBackdrop:['prism','mesh','plain'],kayClock:['bold','thin','mono']};
+  Object.entries(options).forEach(([key,values])=>setOption(key,read('kayos_'+key,values[0]),values));
   panel.addEventListener('click',e=>{
     if(e.target===panel){close();return;}
+    const custom=e.target.closest('[data-custom]');if(custom&&options[custom.dataset.custom]){setOption(custom.dataset.custom,custom.dataset.value,options[custom.dataset.custom]);return;}
     const look=e.target.closest('[data-orbit-look]');if(look){setLook(look.dataset.orbitLook);return;}
     const action=e.target.closest('[data-orbit-action]')?.dataset.orbitAction;if(!action)return;
     if(action==='workspace'){setWorkspace(document.body.dataset.kayWorkspace==='wide'?'phone':'wide');return;}
@@ -113,7 +140,7 @@
   }
   let queued=false;
   new MutationObserver(records=>{
-    if(!records.some(r=>r.type==='childList'||r.target.matches('.screen,.app-view,.page-dot')))return;
+    if(!records.some(r=>r.type==='childList'||r.target.matches('.screen,.app-view,.page-dot,#accountGate,#onboarding')))return;
     if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;mount();accessible();});
   }).observe(phone,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   mount();accessible();setInterval(mount,15000);
