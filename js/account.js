@@ -27,6 +27,8 @@
     const toggle = el('accountModeToggle');
     if (!form || form.dataset.bound) return;
     form.dataset.bound = 'true';
+    const idInput=el('kayIdInput');
+    idInput.addEventListener('blur',()=>{idInput.value=idInput.value.trim().toLowerCase().replace(/\.kay$/,'');});
     if (toggle) toggle.addEventListener('click', function () { createMode = !createMode; renderMode(); });
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
@@ -39,12 +41,13 @@
       let result; try { result = createMode ? await Supa.signUpKay(kayId, password, recovery) : await Supa.signInKay(kayId, password); } catch (error) { result = {error:new Error('Could not reach Kay ID. Check your connection and retry.')}; }
       if (submit) submit.disabled = false;
       if (result && result.error) {
-        setError(result.error.message || 'Could not complete that Kay ID request.');
+        const message=result.error.message||'';
+        setError(/fetch|network|load failed/i.test(message)?'Could not connect to Kay ID. Check your internet connection and retry. If this continues, the service configuration needs attention.':message||'Could not complete that Kay ID request.');
         if (submit) submit.textContent = createMode ? 'Create Kay ID' : 'Sign In';
         return;
       }
       if (createMode && result.needsConfirmation) {
-        setError('Account created, but Supabase email confirmation is enabled. Disable Confirm email in Supabase Auth settings because this Kay-only setup does not use a mail provider.');
+        setError('Registration requires verification that is not configured for Kay ID yet. Contact support before trying again.');
         if (submit) submit.textContent = 'Create Kay ID';
         return;
       }
