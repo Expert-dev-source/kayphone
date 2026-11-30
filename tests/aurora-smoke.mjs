@@ -16,7 +16,7 @@ let failed=0;
 for(const [name,engine,options] of scenarios){
   const browser=await engine.launch({headless:true});
   try{
-    const context=await browser.newContext(options);
+    const context=await browser.newContext({...options,serviceWorkers:'block'});
     // Local-mode regression: no credentials or production network traffic.
     await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
@@ -25,7 +25,7 @@ for(const [name,engine,options] of scenarios){
       if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
       return route.continue();
     });
-    const page=await context.newPage();
+    const page=await context.newPage();page.setDefaultTimeout(12000);
     const errors=[];const missing=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.url().startsWith('http://127.0.0.1:4173')&&r.status()>=400&&!r.url().endsWith('favicon.ico'))missing.push(r.url());});
@@ -62,6 +62,9 @@ for(const [name,engine,options] of scenarios){
     await page.locator('.page-dot[data-page="2"]').click();
     await page.locator('.app-item[data-appid="studio"]').click();
     await page.locator('#view-studio.open').waitFor();
+    const zip=await page.evaluate(async()=>Array.from(new Uint8Array(await KayZip.write({'App.tsx':"import React,{useState} from 'react'; import {increment} from 'kay-math'; export default function App(){const [count,setCount]=useState<number>(0);return <button onClick={()=>setCount(increment(count))}>Count {count}</button>}",'vendor/math.ts':'export const increment=(n:number)=>n+1;','kay.dependencies.json':JSON.stringify({'kay-math':'vendor/math.ts'})}).arrayBuffer())));
+    await page.locator('#studioFileInput').setInputFiles({name:'project.zip',mimeType:'application/zip',buffer:Buffer.from(zip)});
+    await page.locator('#studioStatus').getByText('ZIP imported.',{exact:false}).waitFor();
     await page.locator('#studioRun').click();
     const preview=page.frameLocator('#studioPreview iframe');
     await preview.getByRole('button',{name:'Count 0'}).click({timeout:30000});
