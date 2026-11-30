@@ -236,3 +236,94 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 #faceRingOuter{border-radius:24px!important;border-color:rgba(231,250,226,.28)!important;background:rgba(18,38,28,.65)!important}
 #kayConnectionLabel{font-size:10px;font-weight:650;letter-spacing:.2px}.status-right .signal-bars{display:none}.status-right .battery{display:none}
 #dynamicIsland:not(.compact):not(.expanded){background:#14241e;border:1px solid rgba(237,255,235,.19)}
+
+/* App surfaces: mobile-first, independent of the physical device frame. */
+.app-view{background:#101d19;color:#f1f7f1;--ios-bg:#101d19;--ios-text-secondary:#c0d0c5;--ios-text-tertiary:#9daf9f;--ios-gray4:#293c34;--ios-gray5:#1d3028;--ios-border:#33463d}
+.app-view-header{display:grid;grid-template-columns:minmax(44px,1fr) minmax(0,2fr) minmax(44px,1fr);align-items:center;justify-content:stretch;gap:6px;padding:calc(var(--kay-top) + 31px) 12px 5px;height:calc(var(--kay-top) + 79px);background:#152720}
+.app-view-title{grid-column:2;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700}
+.app-view-back{grid-column:1;grid-row:1;position:relative;left:auto;top:auto;bottom:auto;transform:none;justify-self:start;min-width:44px;max-width:100%;height:44px;padding:0 8px;border-radius:13px;overflow:hidden;white-space:nowrap}
+.app-view-back span{overflow:hidden;text-overflow:ellipsis}
+.app-view-actions{grid-column:3;grid-row:1;position:relative;right:auto;top:auto;bottom:auto;transform:none;justify-self:end;min-width:0;gap:4px}
+.app-view-actions>span,.app-view-actions>button{min-width:32px;min-height:44px;display:grid;place-items:center}
+.app-view-body{min-width:0;min-height:0;flex:1 1 0;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;scroll-padding:12px}
+.app-view-body *{min-width:0}
+.app-view-body input:not([type=checkbox]):not([type=radio]):not([type=range]),.app-view-body textarea,.app-view-body select{max-width:100%;font-size:16px!important}
+.app-view-body button:not(.memory-card){cursor:pointer}
+.app-view-body button:disabled{opacity:.5;cursor:default}
+.app-view-body :is(button,input,textarea,select):focus-visible{outline:2px solid var(--kay-acid);outline-offset:2px}
+.app-view-body :is(img,video,canvas,iframe){max-width:100%}
+.app-view-body button[style*="var(--ios-blue)"],.social-composer button,.social-comment-form button,.account-primary{color:#101914!important}
+.utility-shell{display:flex;flex-direction:column;gap:14px;padding:18px 16px 28px;width:100%;max-width:760px;margin:auto;min-height:100%}
+.utility-card{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;background:#1a2e25;border:1px solid #395044;color:#eef7ef;box-shadow:0 9px 24px #0002}
+.utility-card b{font-size:17px;letter-spacing:-.025em}
+.utility-card span,.utility-note{font-size:13px;line-height:1.6;color:#c1d0c4}
+.utility-note{padding:14px;border:1px dashed #42584b;border-radius:15px}
+.utility-card input,.utility-card textarea,.utility-card select{width:100%;min-height:46px;padding:12px;border:1px solid #40594a;border-radius:13px;background:#0c1c15;color:#f4f8f1;font:inherit;outline:none}
+.utility-card textarea{resize:vertical;min-height:120px}
+.utility-card input[type=file]{padding:8px;font-size:13px!important}
+.utility-card input[type=file]::file-selector-button{border:0;background:#d6f68d;color:#172519;padding:10px;border-radius:9px;cursor:pointer}
+.utility-card button,.utility-row button{border:0;border-radius:13px;min-height:44px;padding:10px 15px;background:var(--kay-acid);color:#172519;font-size:14px;font-weight:750}
+.utility-list{display:grid;gap:9px}
+.utility-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1a2e25;border:1px solid #395044;border-radius:16px;padding:12px}
+.utility-row>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.utility-row small{display:block;color:#bdcec2;font-size:12px;margin-top:5px}
+.utility-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--kay-acid);vertical-align:middle}
+.utility-row button{background:#382826;color:#ffb6ac;width:44px;padding:4px;flex-shrink:0}
+.calculator-shell{width:min(100%,450px);margin:0 auto;padding:20px 16px 28px;display:grid;gap:16px}
+#kayCalcDisplay{width:100%;height:100px;min-width:0;text-align:right;font:500 clamp(32px,10vw,54px)/1.2 ui-monospace,monospace!important;color:#f5faf1;background:#14291f;border:1px solid #385446;border-radius:24px;padding:16px}
+.calculator-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.calculator-grid button{min-height:54px;aspect-ratio:1.1;border:1px solid #40594b;border-radius:19px;color:#f4f8f1;background:#22372e;font-size:23px;font-weight:600;transition:transform .18s var(--kay-ease)}
+.calculator-grid button:active{transform:scale(.94)}
+.calculator-grid button:is([data-calc="+"],[data-calc="−"],[data-calc="×"],[data-calc="÷"],[data-calc="="]){background:var(--kay-acid);color:#152519;border-color:transparent}
+.calculator-grid button[data-calc=C]{grid-column:1/-1;aspect-ratio:auto;min-height:44px;background:#392b28;color:#ffc9ba}
+.camera-shell{min-height:100%;justify-content:center}
+.camera-shell video{display:block;width:100%;aspect-ratio:3/4;max-height:50dvh;object-fit:cover;border-radius:24px;background:#050c08;border:1px solid #40594b}
+.camera-shell .camera-controls{padding:0;gap:0}
+.camera-shutter{width:68px;height:68px;border-radius:50%;border:5px double #14241f;background:var(--kay-acid);color:#14241f;font-size:24px}
+.map-canvas{height:clamp(210px,43dvh,460px);border-radius:21px;overflow:hidden;background:#20352b;isolation:isolate}
+.weather-hero{display:flex;align-items:center;gap:18px;min-height:160px;border-radius:24px;padding:22px;background:radial-gradient(ellipse at 0 0,#476e55,#1a3127 75%);border:1px solid #526d5a}
+.weather-icon{font-size:42px}
+.weather-hero b{display:block;font-size:clamp(36px,12vw,62px);letter-spacing:-.07em}
+.weather-hero span{font-size:13px;display:block;color:#d7e7da}
+.clock-shell{text-align:center;justify-content:flex-start;padding-top:32px}
+#kayClockTime{font:600 clamp(40px,14vw,76px)/1.1 ui-monospace,monospace;letter-spacing:-.08em;color:var(--kay-acid)}
+#kayClockDate{font-size:15px;color:#c3d3c5;margin-bottom:16px}
+.voice-card audio{width:100%;max-width:100%}
+#view-phone .app-view-body>div:nth-child(2){width:min(100%,350px);margin:auto;gap:9px!important}
+#dialerDisplay{font-size:clamp(24px,8vw,40px)!important;overflow-wrap:anywhere;padding:15px 12px!important;min-height:64px!important}
+#view-phone .dialer-key{aspect-ratio:1.25!important;border-radius:22px!important;background:#243b30!important}
+#view-phone .app-view-body>div:nth-child(3){gap:16px!important;padding:15px 0!important}
+#musicArt{width:min(260px,78%)!important;height:auto!important;aspect-ratio:1;background:radial-gradient(circle at 35% 25%,#8bc49d,#284d3f 48%,#101d19 80%)!important;border-radius:28px!important}
+#realVisualizer{width:100%;height:30%}
+#musicTitle,#musicArtist{overflow-wrap:anywhere;padding:0 12px}
+#view-safari .app-view-body{display:flex;flex-direction:column}
+#browserFrame{flex:1;min-height:0;height:auto!important}
+#view-widgetflow{padding-top:0!important}
+.widget-app-shell{height:100%;min-height:0}
+.app-view[data-viewid^="chat-"] .app-view-body{display:flex;flex-direction:column;overflow:hidden}
+#chatMessages{min-height:0}
+#chatInput{width:0}
+#roomJoinInput,#browserUrl{width:0}
+#msgList>div{min-width:0}
+.live-social-shell{background:transparent;padding:14px 16px 28px}
+.live-social-brand{margin:0 0 14px;border-radius:22px;padding:20px;background:radial-gradient(ellipse at 100% 0%,#466958,#1d372b)!important;border:1px solid #506d59}
+.social-composer,.social-post{background:#1a2e25;border-color:#3c5447}
+.social-post-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.social-post-actions button{min-height:44px;font-size:12px}
+.social-comment-form button,.social-composer button{min-height:44px}
+.settings-card{border:1px solid #3a5144;background:#1a2e25;border-radius:17px}
+.settings-row{min-height:52px;gap:8px;padding:12px}
+.settings-label{min-width:0;overflow-wrap:anywhere}
+.settings-value{max-width:110px;overflow-wrap:anywhere;text-align:right;font-size:12px}
+.settings-row>div:last-child{max-width:45%}
+#pcChangeOverlay{overflow-y:auto;justify-content:safe center!important}
+#pcChangeOverlay [data-pcchangekey]{width:clamp(52px,17vw,74px)!important;height:clamp(52px,17vw,74px)!important}
+.account-gate{align-items:safe center;background:radial-gradient(ellipse at 50% 0,#355744,#0c1a13 60%)}
+.account-card{background:#172a21;border-color:#486354}
+.account-logo{background:var(--kay-acid);color:#102117;box-shadow:none}
+.account-input{font-size:16px}
+.assistant-panel{min-height:0;max-height:92%;background:#14271e}
+.assistant-messages{min-height:80px}
+.assistant-input-row input{min-width:0;font-size:16px}
+@media(max-width:360px){.utility-shell,.calculator-shell,.live-social-shell{padding-left:11px;padding-right:11px}.utility-card{padding:14px}.settings-row{padding:10px 8px}.app-view-header{padding-left:6px;padding-right:6px}.app-view-title{font-size:14px}.calculator-grid{gap:6px}.calculator-grid button{min-height:48px;font-size:21px}}
+@media(max-height:620px){.account-card{padding:18px 15px}.account-subheading{margin-bottom:10px}.account-logo{margin-bottom:9px}.assistant-panel{max-height:96%}.camera-shell video{max-height:40dvh}}
