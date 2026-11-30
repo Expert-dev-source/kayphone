@@ -250,3 +250,19 @@ Signed-in Notes, Reminders and Calendar now use their existing Supabase tables, 
 For an existing KayPhone database, apply [kay-private-data-hardening.sql](supabase/kay-private-data-hardening.sql) after the base schema and social migration. The script adds restrictive ownership and private storage policies, and limits shared room reads to signed-in, non-anonymous accounts. **Shared rooms are not private messages or end-to-end encrypted.** Verify with two distinct test accounts and an unauthenticated client before releasing. Never apply this script to a database belonging to a different product.
 
 The dialer opens the device's telephone handler; it does not independently make calls. Stocks is a saved symbol watchlist with external quotes, not a live market feed. KayPay does not hold funds or process payments.
+
+### App completion pass: WidgetFlow, KayChat, media and AI
+
+WidgetFlow is a first-party website launcher at https://widgetflow.co/ (not the old widget embed). It opens on its own origin in a separate browser context; KayPhone does not receive WidgetFlow credentials. KayChat now uses a separate direct-message table; Messages remains shared rooms. Direct messages are access-controlled, not end-to-end encrypted. KayGram requires a photo, KayTok/KayTube require MP4 or WebM video. Published media is shared with signed-in members, not private to the author. Existing text-only posts are retained. The media bucket has a 20 MB limit; videos are played as uploaded, not transcoded. Moderation, spam controls, reporting and group chat are not complete, so keep this at test-account scope until those are addressed.
+
+After the base schema and existing private-data hardening script, apply these SQL Editor scripts in this order to **the KayPhone project only**:
+
+1. `supabase/kay-direct-chat.sql`
+2. `supabase/kay-social-media.sql`
+3. `supabase/kay-ai-quota.sql` (only required for cloud AI).
+
+Verify access with two test accounts and an unauthenticated client before deployment. No SQL was applied to a hosted database during this pass.
+
+Cloud AI is disabled by default. To enable it after the quota migration is verified, set **server-only** `AI_GATEWAY_API_KEY` (use a dedicated key with a hard spend limit) and `KAY_AI_ENABLED=true` in Vercel. The server uses GPT-4.1 mini, verifies the Kay ID session before consuming one of 10 UTC daily account slots, then sends only the explicitly submitted prompt. Failed provider calls still consume a slot. No user files or account records are passed to the model; no model output can execute device actions. Set a provider budget and review abuse controls before public activation. API key must never be included in the static client. Browser-only tests cannot prove database permissions or live provider connectivity.
+
+Clock includes world time, timer and stopwatch while the page is open. Voice recordings are downloadable or explicitly saved to private Files. Health supports temporary manual check-ins, not medical device integration. KayPay is intentionally disabled: no payment provider or wallet custody service is configured. Kay Studio still does not support arbitrary npm installs or server-side apps.
