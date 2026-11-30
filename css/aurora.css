@@ -395,3 +395,10 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 
 .app-view-body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
 .kay-system-nav{touch-action:manipulation}
+
+/* Explicitly size the flex viewport: its min-content height must not grow to the launcher grid. */
+#screen-home{min-height:0;min-width:0;overflow:clip}
+#screen-home .home-screen-container{flex:1 1 0%;height:0;min-height:0;min-width:0;width:100%;overflow:clip}
+#homePages{height:100%;min-height:0;min-width:0}
+#homePages>.home-page{min-height:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;scroll-behavior:auto}
+#screen-home .page-dots{z-index:60}
