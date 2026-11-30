@@ -35,7 +35,7 @@ module.exports=async function(req,res){
   if(!uid)return invalid();
   const user=await fetch(base+'/auth/v1/admin/users/'+encodeURIComponent(uid),{headers:adminHeaders,signal:AbortSignal.timeout(6000)});
   if(!user.ok)return invalid();
-  const record=await user.json();if(!record.email||!record.email_confirmed_at)return invalid();
+  const payload=await user.json();const record=payload.user||payload;if(!record.email||!record.email_confirmed_at)return invalid();
   const token=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(key.startsWith('sb_publishable_')?{}:{Authorization:'Bearer '+key})},body:JSON.stringify({email:record.email,password}),signal:AbortSignal.timeout(10000)});
   if(token.status===429)return fail(429,'Too many sign-in attempts. Try later.');
   if(!token.ok)return invalid();
