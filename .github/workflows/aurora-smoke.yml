@@ -36,17 +36,19 @@ jobs:
         run: |
           npm install --no-save playwright@1.51.1 @babel/standalone@7.26.10 react@18.3.1 react-dom@18.3.1
           npx playwright install --with-deps chromium firefox webkit
+      - name: Build static deployment without credentials
+        run: node scripts/build.mjs
       - name: Run local-only browser checks
         run: |
           node scripts/build.mjs
           mkdir -p test-artifacts
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/kayphone-server.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist --directory dist > /tmp/kayphone-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/aurora-smoke.mjs
       - name: Audit every built-in app
         if: always()
         run: |
-          curl -fsS http://127.0.0.1:4173/ >/dev/null || (python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kayphone-apps.log 2>&1 & sleep 2)
+          curl -fsS http://127.0.0.1:4173/ >/dev/null || (python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/kayphone-apps.log 2>&1 & sleep 2)
           node tests/all-apps-ui.mjs
       - uses: actions/upload-artifact@v4
         if: always()
