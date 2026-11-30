@@ -7,7 +7,7 @@
   function setError(value){el('accountError').textContent=value||'';}
   function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT'&&!child.inert){child.inert=true;ownedInert.add(child);}}
   function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of ownedInert)child.inert=false;ownedInert.clear();}
-  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();return false;};
+  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();if(!checking&&typeof closeAllApps==='function'){closeAllApps();closeAssistant();State.currentApp=null;State.openApps=[];}return false;};
   function renderMode(){
     const complete=mode==='complete',create=mode==='create',handle=mode==='signin';
     el('accountHeading').textContent=complete?'Finish your Kay ID':create?'Create your Kay ID':handle?'Sign in with Kay ID':'Sign in with email';
@@ -66,14 +66,14 @@
   document.addEventListener('click', async function (event) {
     if (event.target.closest('[data-kaylogout]')) {
       if (!confirm('Sign out of this KayPhone device? Your cloud account stays safe.')) return;
-      await Supa.signOutKay();
-      localStorage.clear();
+      try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
       location.reload();
     }
     if (event.target.closest('[data-kayreset]')) {
       if (!confirm('Erase local KayPhone data and sign out? Cloud data will remain in your Kay account.')) return;
-      await Supa.signOutKay();
-      localStorage.clear();
+      try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
       try { indexedDB.deleteDatabase('KayPhoneApps'); } catch (e) {}
       location.reload();
     }
