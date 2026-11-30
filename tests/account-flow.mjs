@@ -16,7 +16,7 @@ window.supabase={createClient(){
   async signInWithPassword(input){if(input.password!=='test-password')return {error:new Error('Invalid login credentials')};session={user,access_token:'test',refresh_token:'test'};return {data:{user,session}};},
   async signOut(){window.__kayFixture.signOut();return {error:null};}
  },
- from(){return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:profile,error:null};},async insert(row){profile=row;return {error:null};}}},
+ from(){return {select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},then(resolve){resolve({data:[],error:null});},async maybeSingle(){return {data:profile,error:null};},async insert(row){profile=row;return {error:null};}}},
  storage:{from(){return {async list(){return {data:[],error:null};}};}}
  };
 }};
@@ -48,13 +48,25 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#accountGate').waitFor({state:'hidden'});
   const result=await page.evaluate(()=>({allowed:Supa.canEnter(),id:window.__kayFixture.signup.options.data.kay_id,redirect:window.__kayFixture.signup.options.emailRedirectTo??null}));
   assert.deepEqual(result,{allowed:true,id:'fixture.kay',redirect:null});
+  // Exercise real app code with only the database/auth boundary mocked.
+  await page.evaluate(()=>{State.locked=false;goHome();openApp('notes');});
+  await page.locator('#view-notes [data-record-status]').getByText('No saved items yet.').waitFor();
+  await page.evaluate(()=>{const input=document.querySelector('#view-notes [name=title]');input.value='Unfinished note';input.dispatchEvent(new Event('input',{bubbles:true}));goHome();openApp('notes');});
+  assert.equal(await page.locator('#view-notes [name=title]').inputValue(),'Unfinished note');
+  await page.clock.install();
+  await page.evaluate(()=>{goHome();openApp('clock');document.querySelector('[data-minutes]').value='1';document.querySelector('[data-timer-start]').click();goHome();});
+  await page.clock.fastForward(61000);
+  assert.equal(await page.evaluate(()=>notifications.filter(n=>n.action==='clock'&&n.title==='Timer complete').length),1);
   await page.evaluate(()=>window.__kayFixture.signOut());
+
   await page.locator('#accountGate.open').waitFor();
   assert.equal(await page.evaluate(()=>Supa.canEnter()),false);
   await page.evaluate(()=>{State.locked=false;openApp('notes');});
   assert.equal(await page.locator('#view-notes.open').count(),0);
+  assert.equal(await page.evaluate(()=>notifications.length),0);
+  assert.equal(await page.evaluate(()=>KaySession.getDraft('notes')??null),null);
   assert.deepEqual(errors,[]);
-  console.log('PASS '+name+' password-only signup and session invalidation (mock SDK)');
+  console.log('PASS '+name+' password-only signup, draft recovery, timer notification and session invalidation (mock SDK)');
  }catch(error){failures++;console.error('FAIL '+name+' account flow',error);}
  finally{await browser.close();}
 }
