@@ -310,12 +310,21 @@ const Supa = (function () {
         return path;
       },
       list: async function () {
-        if (!client || !currentUser) return [];
-        const { data, error } = await client.storage.from(bucketName).list(currentUser.id, {
-          sortBy: { column: 'created_at', order: 'desc' },
-        });
-        if (error) { if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.'); return []; }
-        return (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+        if (!client || !currentUser || currentUser.is_anonymous) return [];
+        const account=currentUser.id;
+        const files=[];
+        // Fetch bounded pages, including libraries beyond the SDK default of 100 files.
+        for(let offset=0;offset<1000;offset+=100){
+          const {data,error}=await client.storage.from(bucketName).list(account,{
+            limit:100,offset,sortBy:{column:'name',order:'asc'}
+          });
+          if(currentUser?.id!==account)throw Error('Account changed.');
+          if(error){if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.');return [];}
+          const page=data||[];
+          files.push(...page.filter(f=>f.name!=='.emptyFolderPlaceholder'&&f.id));
+          if(page.length<100)break;
+        }
+        return files;
       },
       download: async function(fileName) {
         if (!client || !currentUser || currentUser.is_anonymous || !/^[a-zA-Z0-9._-]{1,180}$/.test(fileName)) return null;
