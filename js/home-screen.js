@@ -51,30 +51,7 @@ document.addEventListener('click', function(e) {
 
   if (State.editingMode) { State.editingMode = false; renderHome(); return; }
 
-  var app = [...installedApps, ...storeApps].find(function(a) { return a.id === id; });
-  if (!app) return;
-
-  if (!State.openApps.find(function(a) { return a.id === id; })) {
-    State.openApps.push(app);
-    if (State.openApps.length > 8) State.openApps.shift();
-  }
-
-  if (State.currentApp && State.currentApp !== id) pushHistory(State.currentApp);
-  State.currentApp = id;
-  if (app.isCustom || (app.html && !Apps[id])) {
-    openCustomApp(app);
-  } else if (Apps[id]) {
-    Apps[id].open();
-  } else {
-    showToast('📱', 'Opening ' + app.name);
-  }
-
-  if (app.badge) {
-    app.badge = 0;
-    renderHome();
-    renderDock();
-    saveData();
-  }
+  openApp(id);
 }); // bubbling phase - safer
 
 function goToPage(page) {
@@ -90,11 +67,18 @@ function goToPage(page) {
 // ===== APP LAUNCHER =====
 function launchApp(e, id) { openApp(id); }
 function openApp(id) {
+  if (State.locked) return;
   var app = [...installedApps, ...storeApps].find(function(a) { return a.id === id; });
   if (!app) return;
-  if (!State.openApps.find(function(a) { return a.id === id; })) {
-    State.openApps.push(app);
-    if (State.openApps.length > 8) State.openApps.shift();
+  State.openApps = State.openApps.filter(a => a.id !== id);
+  State.openApps.push(app);
+  if (State.openApps.length > 8) State.openApps.shift();
+  // Close stale foreground views before opening a different top-level app.
+  if (State.currentApp !== id) {
+    document.querySelectorAll('.app-view.open').forEach(v => v.classList.remove('open'));
+    if (typeof closeAssistant === 'function') closeAssistant();
+    if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
+    document.getElementById('cameraView').classList.remove('open');
   }
   if (State.currentApp && State.currentApp !== id) pushHistory(State.currentApp);
   State.currentApp = id;
@@ -111,6 +95,8 @@ function openApp(id) {
   saveData();
 }
 function goHome() {
+  if (State.locked) return;
+  if (typeof closeAssistant === 'function') closeAssistant();
   haptic('light');
   // Animate open app out
   document.querySelectorAll('.app-view.open').forEach(function(v) {
@@ -127,10 +113,8 @@ function goHome() {
   document.getElementById('cameraView').classList.remove('open');
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight();
   if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
-  setTimeout(() => {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById('screen-home').classList.add('active');
-  }, 150);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
   State.currentApp = null;
   State.islandExpanded = false;
   document.getElementById('dynamicIsland').classList.remove('expanded','compact');
@@ -152,6 +136,7 @@ function closeApp() {
 
 // ===== APP SWITCHER =====
 function openSwitcher() {
+  if (State.locked) return;
   haptic('medium');
   renderSwitcher();
   document.getElementById('appSwitcher').classList.add('open');
@@ -159,28 +144,28 @@ function openSwitcher() {
 function closeSwitcher() { document.getElementById('appSwitcher').classList.remove('open'); }
 function renderSwitcher() {
   const cards = document.getElementById('switcherCards');
-  const recent = State.openApps.slice().reverse();
+  const recent = State.openApps.filter(a => installedApps.some(x=>x.id===a.id)||storeApps.some(x=>x.id===a.id)).slice().reverse();
   if (!recent.length) {
     cards.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--ios-text-secondary);gap:12px;"><div style="font-size:48px;">📱</div><div style="font-size:15px;">No Recent Apps</div></div>';
     return;
   }
   cards.innerHTML = recent.map(function(app, i) {
-    const realIdx = State.openApps.length - 1 - i;
+    const realIdx = State.openApps.findIndex(a=>a.id===app.id);
     return '<div class="switcher-card" data-switchid="' + app.id + '">' +
       '<div class="switcher-close" data-switchclose="' + realIdx + '">×</div>' +
       '<div class="switcher-card-preview" style="background:' + app.bg + ';flex-direction:column;gap:8px;">' +
         '<span style="font-size:60px;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.3));">' + app.icon + '</span>' +
-        '<span style="font-size:13px;color:rgba(255,255,255,0.7);">' + app.name + '</span>' +
+        '<span style="font-size:13px;color:rgba(255,255,255,0.7);">' + escapeHtml(app.name) + '</span>' +
       '</div>' +
       '<div class="switcher-card-info">' +
         '<div class="switcher-card-icon" style="background:' + app.bg + ';">' + app.icon + '</div>' +
         '<div style="flex:1;"><div class="switcher-card-name">' + app.name + '</div>' +
-        '<div style="font-size:11px;color:var(--ios-text-secondary);">' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) + '</div></div>' +
+        '<div style="font-size:11px;color:var(--ios-text-secondary);">' + 'Open again' + '</div></div>' +
       '</div>' +
     '</div>';
   }).join('');
 }
 
 function switchToApp(id) { closeSwitcher(); openApp(id); }
-function closeAppFromSwitcher(e, index) { e.stopPropagation(); State.openApps.splice(index, 1); renderSwitcher(); }
+function closeAppFromSwitcher(e, index) { if(e) e.stopPropagation(); if(index<0||index>=State.openApps.length)return; const [app]=State.openApps.splice(index,1); if(State.currentApp===app.id){goHome();openSwitcher();}else renderSwitcher(); }
 
