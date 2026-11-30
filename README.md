@@ -217,3 +217,22 @@ Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull request. 
 ## License
 
 No license has been selected yet. Until the repository owner adds a license file, default copyright rules apply and reuse is not automatically permitted.
+
+## Kay OS 4 — Aurora and Kay Studio
+
+Aurora includes a wide desktop workspace (switch back to the phone layout from Orbit), responsive mobile shell, three ambient accent themes, reduced-motion controls, pointer paging, and vector launcher icons.
+
+Kay Studio supports importing individual source files or a folder, editing files, choosing an entry, previewing, and installing apps locally. Open Kay Store → Kay Studio or launch Studio directly.
+
+| Format | Support |
+|---|---|
+| HTML | Self-contained HTML, inline CSS and JS |
+| JavaScript / TypeScript | Browser-side modules and relative source imports |
+| JSX / TSX | React 18 components or an explicit ReactDOM root |
+| CSS / JSON | Relative imports from source modules |
+
+The runtime transpiles TypeScript syntax but does not perform TypeScript type checking. It supports React, ReactDOM and relative JS/JSX/TS/TSX/CSS/JSON imports; npm installation, arbitrary package dependencies, Vite/Next.js build pipelines, ZIP import, backend processes and external API access are not supported. Select a source entry such as `src/main.tsx` or `App.tsx` rather than a Vite HTML bootstrap file. Source imports are limited to 80 files and 2 MB. React/Babel dependencies are version-pinned and fetched from jsDelivr when a source app runs.
+
+All custom apps, including previously uploaded HTML, now run in an opaque-origin sandbox without same-origin access, device permissions or the old fake Firebase adapter. Older HTML apps that rely on remote scripts, persistent storage or APIs may need changes. Installed apps remain local in IndexedDB, and the runtime does not grant access to Kay ID credentials.
+
+The Aurora smoke workflow uses seven browser/viewport scenarios and exercises the React/TSX sample, state changes, installation and launch. Verify the actual run result before release.
