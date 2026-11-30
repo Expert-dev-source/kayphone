@@ -1,5 +1,6 @@
 // Build a static deployment with only browser-safe Supabase configuration.
-import { cpSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -26,3 +27,9 @@ mkdirSync(resolve(out,'js'),{recursive:true});
 const config=JSON.stringify({SUPABASE_URL:url,SUPABASE_ANON_KEY:key}).replace(/</g,'\\u003c');
 writeFileSync(resolve(out,'js/config.js'),'// Generated during build. Browser-public credentials only.\nwindow.KAYPHONE_CONFIG = '+config+';\n');
 console.log(url?'KayPhone build: public Supabase configuration injected.':'KayPhone build: local-only mode (no Supabase configuration).');
+
+// Rotate the public shell cache whenever any shipped UI asset changes.
+const digest=createHash('sha256');
+function hashTree(dir){for(const name of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const path=resolve(dir,name.name);if(name.isDirectory())hashTree(path);else if(name.isFile()&&name.name!=='config.js'){digest.update(path.slice(out.length));digest.update(readFileSync(path));}}}
+hashTree(out);
+const worker=resolve(out,'sw.js');if(existsSync(worker)){const code=readFileSync(worker,'utf8').replace(/const CACHE='kayos-shell-[^']*';/, "const CACHE='kayos-shell-"+digest.digest('hex').slice(0,16)+"';");writeFileSync(worker,code);}
