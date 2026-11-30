@@ -155,7 +155,7 @@ async function loadLiveSocial(meta){
   const posts=result.data||[];
   if(!posts.length){list.innerHTML='<div class="social-empty"><b>Be the first to post</b><span>Start a conversation with your Kay community.</span></div>';return;}
   const counts=await Supa.social.getLikeCounts(posts.map(p=>p.id)); const likes={};(counts.data||[]).forEach(l=>{likes[l.post_id]=(likes[l.post_id]||0)+1;});
-  list.innerHTML=posts.map(p=>'<article class="social-post" data-social-post="'+p.id+'"><div class="social-post-head"><div class="social-avatar" style="background:'+meta.accent+'">'+meta.icon+'</div><div><b>'+liveSocialAuthor(p)+'</b><small>'+liveSocialTime(p.created_at)+'</small></div></div><div class="social-post-copy">'+escapeHtml(p.content)+'</div>'+(p.media_url?'<a class="social-post-media" href="'+escapeHtml(p.media_url)+'" target="_blank" rel="noopener">Open attached media</a>':'')+'<div class="social-post-actions"><button data-social-like="'+p.id+'">♡ '+(likes[p.id]||0)+'</button><button data-social-comments="'+p.id+'">💬 Comments</button><button data-social-follow="'+p.author_id+'">＋ Follow</button><button data-social-share="'+p.id+'">↗ Share</button></div><div class="social-comment-box" id="socialComments_'+p.id+'"></div></article>').join('');
+  list.innerHTML=posts.map(p=>'<article class="social-post" data-social-post="'+p.id+'"><div class="social-post-head"><div class="social-avatar" style="background:'+meta.accent+'">'+meta.icon+'</div><div><b>'+liveSocialAuthor(p)+'</b><small>'+liveSocialTime(p.created_at)+'</small></div></div><div class="social-post-copy">'+escapeHtml(p.content)+'</div>'+(kaySafeMediaUrl(p.media_url)?'<a class="social-post-media" href="'+escapeHtml(kaySafeMediaUrl(p.media_url))+'" target="_blank" rel="noopener">Open attached media</a>':'')+'<div class="social-post-actions"><button data-social-like="'+p.id+'">♡ '+(likes[p.id]||0)+'</button><button data-social-comments="'+p.id+'">💬 Comments</button><button data-social-follow="'+p.author_id+'">＋ Follow</button><button data-social-share="'+p.id+'">↗ Share</button></div><div class="social-comment-box" id="socialComments_'+p.id+'"></div></article>').join('');
 }
 function openLiveSocialApp(id){
   const meta=LIVE_SOCIAL_META[id]; const old=document.getElementById('view-'+id);if(old)old.remove();
@@ -212,3 +212,5 @@ document.addEventListener('keydown', e => {
     openSpotlight();
   }
 });
+
+function kaySafeMediaUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch(e){return '';}}
