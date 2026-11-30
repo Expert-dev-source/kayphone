@@ -132,7 +132,7 @@ const Supa = (function () {
   const social = {
     listPosts: async function (network, limit) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID to load Kay Social.');
-      let query = client.from('social_posts').select('id, author_id, network, content, media_url, created_at').order('created_at', { ascending: false }).limit(limit || 30);
+      let query = client.from('social_posts').select('id, author_id, network, content, media_url, media_path, created_at').order('created_at', { ascending: false }).limit(limit || 30);
       if (network) query = query.eq('network', network);
       const posts = await query;
       if (posts.error || !posts.data || !posts.data.length) return posts;
@@ -141,11 +141,29 @@ const Supa = (function () {
       posts.data.forEach(p => { p.profiles = byId[p.author_id] || {}; });
       return posts;
     },
-    createPost: async function (network, content, mediaUrl) {
+    createPost: async function (network, content, mediaUrl, mediaPath) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before posting.');
       const body = String(content || '').trim();
       if (!body || body.length > 2000) return socialError('Write between 1 and 2,000 characters.');
-      return await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', content: body, media_url: mediaUrl || null }).select('id, author_id, network, content, media_url, created_at').single();
+      return await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', content: body, media_url: mediaUrl || null, media_path: mediaPath || null }).select('id, author_id, network, content, media_url, media_path, created_at').single();
+    },
+    async publishMedia(network,body,file){
+      if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to publish.');
+      const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
+      if(!file||!types[file.type]||file.size>20*1024*1024||file.size===0)return socialError('Choose an image or MP4/WebM video up to 20 MB.');
+      if(network==='kaygram'&&!file.type.startsWith('image/')||['kaytok','kaytube'].includes(network)&&!file.type.startsWith('video/'))return socialError('Choose the required media type.');
+      const path=currentUser.id+'/'+crypto.randomUUID()+'.'+types[file.type];
+      const bucket=client.storage.from('kay-social-media');
+      const upload=await bucket.upload(path,file,{contentType:file.type,upsert:false});
+      if(upload.error)return socialError('Media upload failed. Check storage setup and connectivity.');
+      const result=await social.createPost(network,body,null,path);
+      if(result.error)await bucket.remove([path]);
+      return result;
+    },
+    async mediaUrl(path){
+      if(!client||!currentUser||currentUser.is_anonymous||!(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(path)))return null;
+      const {data,error}=await client.storage.from('kay-social-media').createSignedUrl(path,300);
+      return error?null:data.signedUrl;
     },
     toggleLike: async function (postId) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before liking posts.');
