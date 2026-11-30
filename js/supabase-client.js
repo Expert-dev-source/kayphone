@@ -185,11 +185,11 @@ const Supa = (function () {
   function userTable(tableName) {
     return {
       list: async function (orderCol, ascending) {
-        if (!client || !currentUser) return [];
+        if (!client || !currentUser || currentUser.is_anonymous) throw Error('Sign in with Kay ID.');
         const { data, error } = await client.from(tableName).select('*')
           .eq('user_id', currentUser.id)
           .order(orderCol || 'created_at', { ascending: ascending !== false });
-        if (error) { console.error('[Supa] list', tableName, error.message); return []; }
+        if (error) throw Error('Could not load cloud records. Check your connection and database setup.');
         return data || [];
       },
       insert: async function (row) {
@@ -201,15 +201,16 @@ const Supa = (function () {
       },
       update: async function (id, patch) {
         if (!client || !currentUser) return null;
-        const { data, error } = await client.from(tableName).update(patch).eq('id', id).eq('user_id', currentUser.id).select().single();
+        const safePatch = {...patch}; delete safePatch.user_id; delete safePatch.id;
+        const { data, error } = await client.from(tableName).update(safePatch).eq('id', id).eq('user_id', currentUser.id).select().single();
         if (error) { console.error('[Supa] update', tableName, error.message); return null; }
         return data;
       },
       remove: async function (id) {
         if (!client || !currentUser) return false;
-        const { error } = await client.from(tableName).delete().eq('id', id).eq('user_id', currentUser.id);
+        const { data, error } = await client.from(tableName).delete().eq('id', id).eq('user_id', currentUser.id).select('id');
         if (error) { console.error('[Supa] delete', tableName, error.message); return false; }
-        return true;
+        return !!data?.length;
       },
     };
   }
@@ -217,7 +218,7 @@ const Supa = (function () {
   // ---------- messages / conversations ----------
   const messages = {
     listConversations: async function () {
-      if (!client) return [];
+      if (!client || !currentUser || currentUser.is_anonymous) return [];
       const { data, error } = await client.from('conversations').select('id, name, created_at').order('created_at', { ascending: false });
       if (error) { console.error('[Supa] listConversations', error.message); return []; }
       return data || [];
@@ -233,7 +234,7 @@ const Supa = (function () {
       return data;
     },
     listMessages: async function (conversationId) {
-      if (!client) return [];
+      if (!client || !currentUser || currentUser.is_anonymous) return [];
       const { data, error } = await client.from('messages').select('*').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200);
       if (error) { console.error('[Supa] listMessages', error.message); return []; }
       return data || [];
@@ -270,6 +271,7 @@ const Supa = (function () {
     return {
       upload: async function (fileNameOrPath, blob, contentType) {
         if (!client || !currentUser) return null;
+        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(fileNameOrPath) || fileNameOrPath==='.' || fileNameOrPath==='..' || blob.size>20*1024*1024) return null;
         const path = currentUser.id + '/' + fileNameOrPath;
         const { error } = await client.storage.from(bucketName).upload(path, blob, {
           contentType: contentType || blob.type || 'application/octet-stream',
@@ -289,7 +291,7 @@ const Supa = (function () {
       getSignedUrl: async function (fileName, expiresSeconds) {
         if (!client || !currentUser) return null;
         const path = currentUser.id + '/' + fileName;
-        const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, expiresSeconds || 3600);
+        const { data, error } = await client.storage.from(bucketName).createSignedUrl(path, Math.min(expiresSeconds || 300, 600));
         if (error) { console.error('[Supa] signedUrl', bucketName, error.message); return null; }
         return data.signedUrl;
       },
