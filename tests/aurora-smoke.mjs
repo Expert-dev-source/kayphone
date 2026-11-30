@@ -16,12 +16,13 @@ let failed=0;
 for(const [name,engine,options] of scenarios){
   const browser=await engine.launch({headless:true});
   try{
-    const context=await browser.newContext({...options,serviceWorkers:'block'});
+    const context=await browser.newContext(options);
     // Local-mode regression: no credentials or production network traffic.
     await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin==='https://cdn.jsdelivr.net'&&runtimeAssets[url.pathname])return route.fulfill({contentType:'application/javascript',body:await readFile(runtimeAssets[url.pathname])});
       if(url.origin!=='http://127.0.0.1:4173')return route.abort();
+      if(url.pathname==='/sw.js')return route.abort();
       if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
       return route.continue();
     });
@@ -39,10 +40,17 @@ for(const [name,engine,options] of scenarios){
     await page.locator('.kay-orbit-launch').click();
     await page.locator('#kayOrbit.open').waitFor();
     await page.locator('[data-orbit-look="ocean"]').click();
+    await page.locator('[data-custom="kayIcons"][data-value="mono"]').click();
+    await page.locator('[data-custom="kayDensity"][data-value="compact"]').click();
+    await page.locator('[data-custom="kayBackdrop"][data-value="mesh"]').click();
+    await page.locator('[data-custom="kayClock"][data-value="thin"]').click();
+    assert.equal(await page.locator('body').getAttribute('data-kay-icons'),'mono');
+    assert.equal(await page.locator('body').getAttribute('data-kay-density'),'compact');
     assert.equal(await page.locator('body').getAttribute('data-kay-look'),'ocean');
     await page.locator('#kayMotionToggle').click();
     assert.equal(await page.locator('body').getAttribute('data-kay-motion'),'off');
     await page.locator('[data-orbit-action="close"]').click();
+    await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'-home.png'});
     await page.locator('.page-dot[data-page="1"]').click();
     assert.equal(await page.evaluate(()=>State.homePage),1);
     await page.locator('.page-dot[data-page="2"]').click();
@@ -86,6 +94,10 @@ for(const [name,engine,options] of scenarios){
     await page.locator('#faceIdContainer').waitFor();
     assert.equal(await page.locator('body').getAttribute('data-kay-look'),'ocean');
     assert.equal(await page.locator('body').getAttribute('data-kay-motion'),'off');
+    assert.equal(await page.locator('body').getAttribute('data-kay-icons'),'mono');
+    assert.equal(await page.locator('body').getAttribute('data-kay-density'),'compact');
+    assert.equal(await page.locator('body').getAttribute('data-kay-backdrop'),'mesh');
+    assert.equal(await page.locator('body').getAttribute('data-kay-clock'),'thin');
     console.log('PASS '+name);
   }catch(error){failed++;console.error('FAIL '+name,error);}
   finally{await browser.close();}
