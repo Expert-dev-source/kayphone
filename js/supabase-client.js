@@ -310,7 +310,33 @@ const Supa = (function () {
     };
   }
 
+  const direct={
+    async find(kayId){
+      if(!client||!currentUser||currentUser.is_anonymous||!validKayId(kayId))throw Error('Sign in and enter a valid Kay ID.');
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').eq('kay_id',cleanKayId(kayId)).maybeSingle();
+      if(error)throw Error('Could not find Kay ID.');return data;
+    },
+    async list(peer){
+      if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
+      let q=client.from('kay_direct_messages').select('id,sender_id,recipient_id,body,created_at');
+      if(peer){if(!/^[0-9a-f-]{36}$/i.test(peer))throw Error('Invalid recipient');const me=currentUser.id;q=q.or('and(sender_id.eq.'+me+',recipient_id.eq.'+peer+'),and(sender_id.eq.'+peer+',recipient_id.eq.'+me+')');}
+      const {data,error}=await q.order('created_at',{ascending:false}).limit(100);
+      if(error)throw Error('Chat unavailable. Check database setup or connection.');return data||[];
+    },
+    async profiles(ids){
+      if(!client||!currentUser||!ids.length)return [];
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').in('id',ids);
+      if(error)throw Error('Could not load contacts.');return data||[];
+    },
+    async send(peer,body){
+      if(!client||!currentUser||currentUser.is_anonymous||!/^[0-9a-f-]{36}$/i.test(peer)||peer===currentUser.id)throw Error('Invalid recipient.');
+      const value=String(body).trim();if(!value||value.length>2000)throw Error('Enter 1–2,000 characters.');
+      const {error}=await client.from('kay_direct_messages').insert({sender_id:currentUser.id,recipient_id:peer,body:value});
+      if(error)throw Error('Message was not sent. Retry.');
+    }
+  };
   return {
+    direct:direct,
     isConfigured: isConfigured,
     init: init,
     onReady: onReady,
