@@ -28,10 +28,10 @@
     const id=el('kayIdInput');
     id.addEventListener('input',()=>{if(id.value.toLowerCase().endsWith('.kay'))id.value=id.value.slice(0,-4);});
     id.addEventListener('blur',()=>{id.value=id.value.trim().toLowerCase().replace(/\.kay$/,'');});
-    el('accountModeToggle').onclick=async()=>{if(busy)return;if(mode==='complete'){await Supa.signOutKay();mode='signin';}else mode=mode==='create'?'signin':'create';renderMode();};
-    el('accountEmailToggle').onclick=()=>{if(!busy){mode=mode==='email'?'signin':'email';renderMode();}};
+    el('accountModeToggle').onclick=async()=>{if(busy||checking)return;if(mode==='complete'){await Supa.signOutKay();mode='signin';}else mode=mode==='create'?'signin':'create';renderMode();};
+    el('accountEmailToggle').onclick=()=>{if(!busy&&!checking){mode=mode==='email'?'signin':'email';renderMode();}};
     form.addEventListener('submit',async event=>{
-      event.preventDefault();if(busy)return;busy=true;const submit=el('accountSubmit');submit.disabled=true;submit.textContent='Please wait…';setError('');
+      event.preventDefault();if(busy||checking||!Supa.isConfigured)return;busy=true;const submit=el('accountSubmit');submit.disabled=true;submit.textContent='Please wait…';setError('');
       try{
         if(mode==='complete'){await Supa.completeKayProfile(id.value);hideGate();if(typeof renderHome==='function')renderHome();return;}
         const email=el('kayEmailInput').value,password=el('kayPasswordInput').value;
@@ -46,7 +46,7 @@
     });
   }
   function checkSession(){
-    checking=false;initAccountUI();
+    checking=false;initAccountUI();el('accountSubmit').disabled=false;
     if(!Supa.requiresAccount){hideGate();return;}
     if(!Supa.isConfigured){showGate();renderMode();el('accountSubmit').disabled=true;el('accountModeToggle').disabled=true;el('accountEmailToggle').disabled=true;setError('Kay ID service is temporarily unavailable. Please reload or contact support.');return;}
     if(Supa.getUser()&&Supa.hasKayProfile()){hideGate();return;}
