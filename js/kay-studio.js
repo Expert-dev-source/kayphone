@@ -93,7 +93,6 @@ async function openIsolated(app){
 }
 Apps.studio={open:openStudio,close:()=>safeCloseView('studio')};
 if(!installedApps.some(a=>a.id==='studio')){installedApps.push({id:'studio',name:'Kay Studio',icon:'◈',bg:'#315a50',page:2,badge:0});saveData();}
-window.openCustomApp=openIsolated;
-window.KayStudio={open:openStudio};
+window.KayStudio={open:openStudio,openApp:openIsolated};
 new MutationObserver(records=>{for(const r of records){const el=r.target;if(el instanceof Element&&el.matches('.app-view')&&!el.classList.contains('open'))el.querySelectorAll('.kay-custom-host iframe,.studio-preview iframe').forEach(frame=>frame.remove());}}).observe($('appViews'),{subtree:true,attributes:true,attributeFilter:['class']});
 })();
