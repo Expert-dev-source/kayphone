@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Kay Runtime</title><style>html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}body{background:white;color:#17211c}#root{min-height:100dvh}#kay-runtime-error{display:none;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#311c1e;color:#fff;font:13px/1.5 monospace}</style>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.10/babel.min.js"></script>
+</head><body><div id="root"></div><pre id="kay-runtime-error" role="alert"></pre>
+<script>
+(function(){
+'use strict';
+const error=document.getElementById('kay-runtime-error');
+function report(e){error.textContent=String(e&&e.message||e).slice(0,4000);error.style.display='block';}
+window.addEventListener('error',e=>report(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>report(e.reason));
+let started=false;
+window.addEventListener('message',e=>{
+ if(started||e.source!==parent||!e.data||e.data.type!=='kay:project')return;
+ started=true;
+ try{run(e.data.project);}catch(err){report(err);}
+});
+function run(project){
+ if(!window.Babel||!window.React||!window.ReactDOM)throw Error('Runtime libraries could not load. Check your connection and retry.');
+ const files=Object.assign(Object.create(null),project.files),cache=Object.create(null);
+ const deps={'react':React,'react-dom':ReactDOM,'react-dom/client':ReactDOM,'react/jsx-runtime':{jsx:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),jsxs:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),Fragment:React.Fragment}};
+ function resolve(from,request){
+  if(Object.prototype.hasOwnProperty.call(deps,request))return request;
+  if(!request.startsWith('.'))throw Error('Unsupported dependency: '+request+'. Use React, ReactDOM or relative source files.');
+  const parts=from.split('/');parts.pop();
+  for(const p of request.split('/')){if(p==='.'||!p)continue;if(p==='..'){if(!parts.length)throw Error('Import outside project');parts.pop();}else parts.push(p);}
+  const base=parts.join('/');
+  for(const suffix of ['','.tsx','.ts','.jsx','.js','.json','.css','/index.tsx','/index.ts','/index.jsx','/index.js'])if(Object.prototype.hasOwnProperty.call(files,base+suffix))return base+suffix;
+  throw Error('Missing import: '+request+' (from '+from+')');
+ }
+ function load(path){
+  if(Object.prototype.hasOwnProperty.call(deps,path))return deps[path];
+  if(Object.prototype.hasOwnProperty.call(cache,path))return cache[path].exports;
+  const module={exports:{}};cache[path]=module;
+  if(path.endsWith('.css')){const style=document.createElement('style');style.textContent=files[path];document.head.append(style);return module.exports;}
+  if(path.endsWith('.json')){module.exports=JSON.parse(files[path]);return module.exports;}
+  const ts=/\.tsx?$/.test(path);
+  const presets=[['react',{runtime:'classic'}]];
+  if(ts)presets.push(['typescript',{allExtensions:true,isTSX:path.endsWith('.tsx')}]);
+  const result=Babel.transform(files[path],{filename:path,presets,plugins:['transform-modules-commonjs'],sourceType:'module'});
+  const require=request=>load(resolve(path,request));
+  new Function('require','module','exports','React',result.code)(require,module,module.exports,React);
+  return module.exports;
+ }
+ let explicitRender=false;
+ const originalCreateRoot=ReactDOM.createRoot;
+ if(typeof originalCreateRoot==='function')ReactDOM.createRoot=function(){explicitRender=true;return originalCreateRoot.apply(this,arguments);};
+ const originalRender=ReactDOM.render;
+ if(typeof originalRender==='function')ReactDOM.render=function(){explicitRender=true;return originalRender.apply(this,arguments);};
+ const output=load(project.entry);
+ if(!explicitRender){
+  const component=output&&output.default;
+  if(typeof component==='function'||(component&&typeof component==='object'&&component.$$typeof)){
+   const root=originalCreateRoot(document.getElementById('root'));root.render(React.createElement(component));
+  }else if(project.entry.endsWith('.tsx')||project.entry.endsWith('.jsx'))throw Error('Export a default React component or call createRoot(...).render(...).');
+ }
+}
+parent.postMessage({type:'kay:runtime-ready'},'*');
+})();
+</script></body></html>
