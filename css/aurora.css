@@ -154,3 +154,6 @@ body[data-kay-motion="off"] .wallpaper::before { transform:none!important; }
 .camera-view.open .camera-close { top:calc(var(--kay-top) + 44px); min-width:44px; min-height:44px; display:grid; place-items:center; }
 .app-view:not(.open) { visibility:hidden; }
 .app-view.open { visibility:visible; }
+
+#kayOfflineNotice{position:absolute;top:calc(var(--kay-top) + 31px);left:50%;transform:translateX(-50%);max-width:90%;padding:5px 10px;border-radius:20px;background:#f4dba4;color:#34280b;font-size:10px;font-weight:700;z-index:1003;pointer-events:none;white-space:nowrap}
+#kayOfflineNotice[hidden]{display:none}
