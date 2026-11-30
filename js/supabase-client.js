@@ -12,6 +12,7 @@ const Supa = (function () {
 
   let client = null;
   let currentUser = null;
+  let profileReady = false;
   let ready = false;
   const readyCallbacks = [];
 
@@ -21,12 +22,9 @@ const Supa = (function () {
     });
   }
 
-  function kayAuthEmail(kayId) {
-    return kayId.toLowerCase().replace(/[^a-z0-9._-]/g, '') + '@accounts.kayphone.internal';
-  }
-
   function cleanKayId(value) {
-    return String(value || '').trim().toLowerCase();
+    const id=String(value || '').trim().toLowerCase();
+    return id.endsWith('.kay')?id:id+'.kay';
   }
 
   function validKayId(value) {
@@ -43,7 +41,7 @@ const Supa = (function () {
           await client.auth.signOut();
           currentUser = null;
         } else {
-          await ensureProfile();
+          try { await ensureProfile(); } catch(e) { profileReady=false; }
         }
       }
     } catch (e) {
@@ -62,58 +60,56 @@ const Supa = (function () {
     else readyCallbacks.push(cb);
   }
 
-  async function ensureProfile() {
-    if (!currentUser) return;
-    const { data } = await client.from('profiles').select('id, display_name, kay_id, recovery_email').eq('id', currentUser.id).maybeSingle();
-    if (!data) {
-      let saved = null;
-      try { saved = localStorage.getItem('kayphone_display_name'); } catch (e) {}
-      const name = saved || ('Guest' + Math.floor(1000 + Math.random() * 9000));
-      const meta = currentUser.user_metadata || {};
-      await client.from('profiles').insert({ id: currentUser.id, display_name: name, kay_id: meta.kay_id || null, recovery_email: meta.recovery_email || null });
-      try { localStorage.setItem('kayphone_display_name', name); } catch (e) {}
+  async function ensureProfile(requestedId) {
+    profileReady=false;
+    if(!currentUser||currentUser.is_anonymous)throw Error('Sign in first.');
+    const {data,error}=await client.from('profiles').select('id,kay_id').eq('id',currentUser.id).maybeSingle();
+    if(error)throw Error('Could not load your Kay profile. Retry.');
+    if(data?.kay_id){profileReady=true;return;}
+    const raw=requestedId||currentUser.user_metadata?.kay_id||'';
+    const id=cleanKayId(raw);
+    if(!validKayId(id))throw Error('Choose a Kay ID with 3–24 letters, numbers, underscores or hyphens.');
+    if(data)throw Error('An incomplete legacy profile exists. Contact support.');
+    const {error:insertError}=await client.from('profiles').insert({id:currentUser.id,kay_id:id,display_name:id.slice(0,-4),recovery_email:null});
+    if(insertError){
+      if(insertError.code==='23505')throw Error('That Kay ID is taken. Choose another.');
+      throw Error('Could not save your Kay profile. Retry.');
     }
+    profileReady=true;
   }
-
-  async function signUpKay(kayId, password, recoveryEmail) {
-    if (!client) return { error: new Error('Connect Supabase before creating a Kay ID.') };
-    const clean = cleanKayId(kayId);
-    if (!validKayId(clean)) return { error: new Error('Kay ID must look like name.kay and use 3–24 safe characters.') };
-    if (typeof password !== 'string' || password.length < 8) return { error: new Error('Password must be at least 8 characters.') };
-    const email = String(recoveryEmail || '').trim().toLowerCase();
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: new Error('Enter a valid recovery email or leave it blank.') };
-    const { data, error } = await client.auth.signUp({
-      email: kayAuthEmail(clean),
-      password: password,
-      options: { data: { kay_id: clean, recovery_email: email || null } }
-    });
-    if (error) return { error: error };
-    if (!data.user) return { error: new Error('Kay ID could not be created.') };
-    currentUser = data.session ? data.user : null;
-    if (data.session) await ensureProfile();
-    return { user: data.user, session: data.session, needsConfirmation: !data.session };
+  async function signUpKay(kayId,password,email){
+    if(!client)return {error:new Error('Kay ID service is not configured.')};
+    const id=cleanKayId(kayId),address=String(email||'').trim().toLowerCase();
+    if(!validKayId(id))return {error:new Error('Choose 3–24 letters, numbers, underscores or hyphens.')};
+    if(typeof password!=='string'||password.length<8)return {error:new Error('Use at least 8 characters for your password.')};
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter your real email for verification and sign-in.')};
+    const {data,error}=await client.auth.signUp({email:address,password,options:{data:{kay_id:id},emailRedirectTo:window.location.origin+'/'}});
+    if(error)return {error};
+    if(!data?.user)return {error:new Error('Could not create your account. Retry.')};
+    currentUser=data.session?data.user:null;
+    if(!data.session)return {needsConfirmation:true};
+    try{await ensureProfile(id);return {user:currentUser,session:data.session};}
+    catch(e){return {needsProfile:true,error:null,profileError:e.message};}
   }
-
-  async function signInKay(kayId, password) {
-    if (!client) return { error: new Error('Connect Supabase before signing in.') };
-    const clean = cleanKayId(kayId);
-    if (!validKayId(clean)) return { error: new Error('Enter your Kay ID in the form name.kay.') };
-    const result = await client.auth.signInWithPassword({ email: kayAuthEmail(clean), password: password });
-    if (result.error) return result;
-    currentUser = result.data.user;
-    await ensureProfile();
-    return result;
+  async function signInKay(email,password){
+    if(!client)return {error:new Error('Kay ID service is not configured.')};
+    const address=String(email||'').trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter your registered email address.')};
+    const result=await client.auth.signInWithPassword({email:address,password});
+    if(result.error)return result;
+    currentUser=result.data.user;
+    try{await ensureProfile();return result;}
+    catch(e){return {needsProfile:true,profileError:e.message};}
   }
-
-  async function signOutKay() {
-    if (client) await client.auth.signOut();
-    currentUser = null;
+  async function signOutKay(){
+    if(client)await client.auth.signOut();
+    currentUser=null;profileReady=false;
   }
 
   async function getAccount() {
     if (!client || !currentUser || currentUser.is_anonymous) return null;
     const { data } = await client.from('profiles').select('id, display_name, kay_id, recovery_email, created_at').eq('id', currentUser.id).maybeSingle();
-    return data || null;
+    return data ? {...data,recovery_email:currentUser.email||null} : null;
   }
 
   async function getDisplayName() {
@@ -365,6 +361,8 @@ const Supa = (function () {
     init: init,
     onReady: onReady,
     getUser: function () { return currentUser; },
+    hasKayProfile: ()=>profileReady,
+    completeKayProfile: ensureProfile,
     getDisplayName: getDisplayName,
     setDisplayName: setDisplayName,
     signUpKay: signUpKay,
