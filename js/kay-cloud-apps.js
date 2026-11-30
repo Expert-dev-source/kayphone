@@ -40,12 +40,47 @@ for(const [id,s] of Object.entries(schemas)){const old=Apps[id];Apps[id]={open:(
 const oldFiles=Apps.files;
 Apps.files={open:function(){
  if(!signedIn())return oldFiles.open();
- const view=appViewOpen('files','Files','<div class="utility-shell kay-cloud-shell"><header class="utility-card kay-cloud-hero"><small>PRIVATE STORAGE</small><h2>Your files</h2><span>Upload, download and delete files in your own Kay account. Maximum 4 MB per file.</span></header><div class="utility-card"><label class="kay-field"><span>Select file</span><input type="file" id="kayFilePicker"></label><button type="button" data-upload-file>Upload privately</button></div><div class="utility-note" role="status" id="kayFileStatus">Loading files…</div><div class="utility-list" data-file-list></div></div>');
- const account=Supa.getUser().id, status=view.querySelector('#kayFileStatus'),picker=view.querySelector('#kayFilePicker'),button=view.querySelector('[data-upload-file]'),list=view.querySelector('[data-file-list]');
- let busy=false;const active=()=>view.isConnected&&Supa.getUser()?.id===account;
+ const view=appViewOpen('files','Files','<div class="utility-shell kay-cloud-shell"><header class="utility-card kay-cloud-hero"><small>PRIVATE / KAY CLOUD</small><h2>Your files</h2><span>Private account storage · 4 MB maximum per file.</span></header><div class="utility-card"><label class="kay-field"><span>Choose files</span><input type="file" id="kayFilePicker" multiple></label><button type="button" data-upload-file>Upload privately</button></div><div class="utility-card kay-file-toolbar"><label class="kay-field"><span>Search files</span><input type="search" data-file-search placeholder="Filename"></label><label class="kay-field"><span>Sort files</span><select data-file-sort><option value="recent">Newest first</option><option value="name">Name A–Z</option><option value="size">Largest first</option></select></label><button type="button" data-file-refresh>Refresh</button></div><p class="utility-note" role="status" id="kayFileStatus">Loading files…</p><section class="utility-card" data-preview hidden><div class="kay-record-heading"><b data-preview-title></b><button type="button" data-preview-close>Close</button></div><div class="kay-file-preview" data-preview-body></div></section><div class="utility-list" data-file-list></div><button type="button" data-file-more hidden>Show more</button></div>');
+ const account=Supa.getUser().id,$=q=>view.querySelector(q),status=$('#kayFileStatus'),picker=$('#kayFilePicker'),button=$('[data-upload-file]'),list=$('[data-file-list]'),search=$('[data-file-search]'),sort=$('[data-file-sort]'),more=$('[data-file-more]'),preview=$('[data-preview]'),previewBody=$('[data-preview-body]');
+ let busy=false,files=[],limit=30,previewUrl=null,previewRevision=0;
+ const active=()=>view.isConnected&&State.currentApp==='files'&&Supa.getUser()?.id===account&&Supa.canEnter();
+ const nameOf=f=>f.name.replace(/^[0-9a-f-]{36}_/,'');
+ const sizeOf=f=>Math.max(0,Number(f.metadata?.size)||0);
+ const sizeText=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+ const extOf=f=>nameOf(f).split('.').pop().toLowerCase();
+ const imageTypes={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp'};
+ const textTypes=new Set(['txt','md','csv','json','log','js','ts','css','html','xml','yaml','yml']);
  function msg(t){if(active())status.textContent=t;}
- async function load(){const files=await Supa.files.list();if(!active())return;list.replaceChildren();for(const file of files){const row=document.createElement('div');row.className='utility-card';const label=document.createElement('b');label.textContent=file.name.replace(/^[0-9a-f-]{36}_/,'');const actions=document.createElement('div');actions.className='kay-cloud-actions';for(const action of ['Download','Delete']){const b=document.createElement('button');b.type='button';b.textContent=action;b.onclick=()=>run(async()=>{if(action==='Delete'){if(confirm('Delete this private file?')){if(!await Supa.files.remove(file.name))throw Error('Delete failed.');await load();}}else{const blob=await Supa.files.download(file.name);if(!blob)throw Error('Download failed.');if(!active())return;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=label.textContent;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Download ready.');}});actions.append(b);}row.append(label,actions);list.append(row);}msg(files.length?files.length+' private files':'No files uploaded.');}
+ function closePreview(){previewRevision++;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;previewBody.replaceChildren();preview.hidden=true;}
+ view.kayCleanup=closePreview;
+ $('[data-preview-close]').onclick=closePreview;
+ async function download(file){const blob=await Supa.files.download(file.name);if(!blob)throw Error('Download failed.');if(!active())return;const url=URL.createObjectURL(new Blob([blob],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=nameOf(file);a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Download ready.');}
+ async function showPreview(file){
+  closePreview();const request=previewRevision;const ext=extOf(file);if(!imageTypes[ext]&&!textTypes.has(ext))throw Error('Preview unavailable for this file type. Use Download.');
+  const blob=await Supa.files.download(file.name);if(!blob)throw Error('Preview download failed.');if(!active()||request!==previewRevision)return;
+  if(blob.size>4*1024*1024)throw Error('File exceeds the preview limit.');
+  $('[data-preview-title]').textContent=nameOf(file);
+  if(imageTypes[ext]){const img=document.createElement('img');img.alt=nameOf(file);previewUrl=URL.createObjectURL(new Blob([blob],{type:imageTypes[ext]}));img.src=previewUrl;img.onerror=()=>{if(active()&&request===previewRevision)previewBody.textContent='Image could not be decoded.';};previewBody.append(img);}
+  else{const contents=await blob.slice(0,128*1024).text();if(!active()||request!==previewRevision)return;previewBody.textContent=contents+(blob.size>128*1024?'\n\n[Preview truncated at 128 KB]':'');}
+  preview.hidden=false;preview.scrollIntoView({block:'nearest'});
+ }
+ function render(){
+  if(!active())return;const query=search.value.trim().toLowerCase();const rows=files.filter(f=>nameOf(f).toLowerCase().includes(query));rows.sort((a,b)=>sort.value==='name'?nameOf(a).localeCompare(nameOf(b)):sort.value==='size'?sizeOf(b)-sizeOf(a):(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+  list.replaceChildren();
+  for(const file of rows.slice(0,limit)){const row=document.createElement('article');row.className='utility-card kay-record';const label=document.createElement('b');label.textContent=nameOf(file);const meta=document.createElement('small');meta.textContent=sizeText(sizeOf(file))+(file.created_at?' · '+new Date(file.created_at).toLocaleDateString():'');const actions=document.createElement('div');actions.className='kay-cloud-actions';
+   const make=(title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=()=>run(fn);actions.append(b);};
+   if(imageTypes[extOf(file)]||textTypes.has(extOf(file)))make('Preview',()=>showPreview(file));
+   make('Download',()=>download(file));
+   make('Delete',async()=>{if(!confirm('Delete this private file?'))return;if(!await Supa.files.remove(file.name))throw Error('Delete failed.');closePreview();await load();});
+   row.append(label,meta,actions);list.append(row);
+  }
+  if(!rows.length)list.textContent=query?'No matching files.':'No files uploaded.';
+  more.hidden=rows.length<=limit;msg(rows.length+' matching · '+files.length+' loaded'+(files.length>=1000?' · listing capped at 1,000':''));
+ }
+ async function load(){const next=await Supa.files.list();if(!active())return;files=next;render();}
  async function run(fn){if(busy||!active())return;busy=true;button.disabled=true;try{await fn();}catch(e){msg(e.message||'Request failed.');}finally{busy=false;button.disabled=false;}}
- button.onclick=()=>run(async()=>{const file=picker.files[0];if(!file||file.size>4*1024*1024)throw Error('Select a file up to 4 MB.');const name=crypto.randomUUID()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,130);msg('Uploading…');if(!await Supa.files.upload(name,file,'application/octet-stream'))throw Error('Upload failed.');picker.value='';await load();});run(load);return view;
+ search.oninput=()=>{limit=30;render();};sort.onchange=()=>{limit=30;render();};more.onclick=()=>{limit+=30;render();};$('[data-file-refresh]').onclick=()=>run(load);
+ button.onclick=()=>run(async()=>{const selected=Array.from(picker.files).slice(0,20);if(!selected.length)throw Error('Select files first.');let saved=0,failed=0;for(const file of selected){if(!active())return;if(!file.size||file.size>4*1024*1024){failed++;continue;}const name=crypto.randomUUID()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,130);msg('Uploading '+nameOf({name})+'…');try{if(await Supa.files.upload(name,file,'application/octet-stream'))saved++;else failed++;}catch{failed++;}}picker.value='';await load();msg(saved+' uploaded · '+failed+' failed or too large.');});
+ run(load);return view;
 },close:()=>close('files')};
 })();
