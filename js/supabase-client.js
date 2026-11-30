@@ -285,7 +285,7 @@ const Supa = (function () {
         const { data, error } = await client.storage.from(bucketName).list(currentUser.id, {
           sortBy: { column: 'created_at', order: 'desc' },
         });
-        if (error) throw Error('Could not load private files. Check database policies and connectivity.');
+        if (error) { if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.'); return []; }
         return (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
       },
       download: async function(fileName) {
