@@ -50,6 +50,7 @@ function openAssistant() {
 function closeAssistant() {
   const view = document.getElementById('assistantView');
   if (view) view.classList.remove('open');
+  if(State.currentApp==='assistant')State.currentApp=null;
   stopAssistantListening();
   if (window.speechSynthesis) window.speechSynthesis.cancel();
 }
