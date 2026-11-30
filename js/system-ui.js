@@ -1,5 +1,6 @@
 // ===== SPOTLIGHT =====
 function openSpotlight() {
+  if(!window.requireKayAccount?.()||State.locked)return;
   document.getElementById('spotlight').classList.add('open');
   document.getElementById('spotlightInput').value = '';
   document.getElementById('spotlightInput').focus();
@@ -39,15 +40,16 @@ function searchSpotlight() {
 }
 
 // ===== CONTROL CENTER =====
-function openCC() { document.getElementById('controlCenter').classList.add('open'); }
+function openCC() { if(!window.requireKayAccount?.())return;document.getElementById('controlCenter').classList.add('open'); }
 function closeCC(e) {
   if (e && e.target !== document.getElementById('controlCenter')) return;
   document.getElementById('controlCenter').classList.remove('open');
 }
 function toggleCCTile(el) {
+  const label = el.querySelector('.cc-tile-label').textContent;
+  if(/Wi-Fi|Bluetooth|Mobile Data|Airplane/i.test(label)){showToast('i','Manage hardware connectivity in your actual device settings.');return;}
   haptic('light');
   el.classList.toggle('on');
-  const label = el.querySelector('.cc-tile-label').textContent;
   showToast(el.classList.contains('on') ? '✅' : '❌', label + ' ' + (el.classList.contains('on') ? 'On' : 'Off'));
 }
 function toggleFlashlight() {
@@ -57,7 +59,7 @@ function toggleFlashlight() {
 }
 
 // ===== NOTIFICATIONS =====
-function openNotif() { document.getElementById('notifCenter').classList.add('open'); renderNotifications(); }
+function openNotif() { if(!window.requireKayAccount?.()||State.locked)return;document.getElementById('notifCenter').classList.add('open'); renderNotifications(); }
 function closeNotif(e) {
   if (e && e.target !== document.getElementById('notifCenter')) return;
   document.getElementById('notifCenter').classList.remove('open');
@@ -65,11 +67,11 @@ function closeNotif(e) {
 function renderNotifications() {
   const list = document.getElementById('notifList');
   if (!notifications.length) { list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--ios-text-secondary);">No notifications</div>'; return; }
-  const groups = {};
+  const groups = Object.create(null);
   notifications.forEach(n => { if (!groups[n.app]) groups[n.app] = []; groups[n.app].push(n); });
   let html = '';
   for (const [app, notifs] of Object.entries(groups)) {
-    html += '<div class="notif-group"><div class="notif-group-header">' + app + '</div>';
+    html += '<div class="notif-group"><div class="notif-group-header">' + escapeHtml(app) + '</div>';
     html += notifs.map(n =>
       '<div class="notif-item" data-notifid="' + escapeAttr(n.id) + '">' +
         '<div class="notif-icon" style="background:' + escapeAttr(n.iconBg || 'var(--ios-blue)') + ';">' + escapeHtml(n.icon || '🔔') + '</div>' +
@@ -144,21 +146,11 @@ function updatePasscodeDots() {
 // ===== WEATHER =====
 async function updateWeather() {
   try {
-    let lat, lon;
-    try {
-      const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, {timeout:5000}));
-      lat = pos.coords.latitude; lon = pos.coords.longitude;
-    } catch (geoErr) {
-      // Geolocation denied/unavailable — fall back to IP-based
-      // location (still real, just less precise) instead of
-      // showing a hardcoded fake temperature.
-      const ipRes = await fetch('https://ipapi.co/json/');
-      const ipData = await ipRes.json();
-      lat = ipData.latitude; lon = ipData.longitude;
-    }
+    if(!window.KayCapabilities?.allowed('location')||!State.weatherData?.kayLocation)return;
+    const {lat,lon}=State.weatherData.kayLocation;
     const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto');
     const data = await res.json();
-    State.weatherData = data;
+    State.weatherData = {...data,kayLocation:{lat,lon}};
     const temp = Math.round(data.current.temperature_2m);
     const cond = getWeatherCondition(data.current.weather_code);
     document.getElementById('widgetWeatherTemp').textContent = temp + '°';

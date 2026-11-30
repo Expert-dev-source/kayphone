@@ -55,6 +55,7 @@ const Supa = (function () {
       currentUser=null;profileReady=false;
       console.error('[Supa] session check failed');
     }
+    client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(!session&&event==='TOKEN_REFRESHED')){currentUser=null;profileReady=false;setTimeout(()=>{if(typeof window.requireKayAccount==='function')window.requireKayAccount();},0);}});
     ready = true;
     flushReady();
   }
@@ -90,8 +91,8 @@ const Supa = (function () {
     const id=cleanKayId(kayId),address=String(email||'').trim().toLowerCase();
     if(!validKayId(id))return {error:new Error('Choose 3–24 letters, numbers, underscores or hyphens.')};
     if(typeof password!=='string'||password.length<8)return {error:new Error('Use at least 8 characters for your password.')};
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter your real email for verification and sign-in.')};
-    const {data,error}=await client.auth.signUp({email:address,password,options:{data:{kay_id:id},emailRedirectTo:window.location.origin+'/'}});
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter an email address for password sign-in.')};
+    const {data,error}=await client.auth.signUp({email:address,password,options:{data:{kay_id:id}}});
     if(error)return {error};
     if(!data?.user)return {error:new Error('Could not create your account. Retry.')};
     currentUser=data.session?data.user:null;
@@ -118,8 +119,8 @@ const Supa = (function () {
     catch(e){return {needsProfile:true,profileError:e.message};}
   }
   async function signOutKay(){
-    if(client)await client.auth.signOut();
     currentUser=null;profileReady=false;
+    if(client){const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;}
   }
 
   async function getAccount() {

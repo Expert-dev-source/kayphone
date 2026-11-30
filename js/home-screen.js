@@ -75,7 +75,7 @@ function openApp(id) {
   if (State.openApps.length > 8) State.openApps.shift();
   // Close stale foreground views before opening a different top-level app.
   if (State.currentApp !== id) {
-    document.querySelectorAll('.app-view.open').forEach(v => v.classList.remove('open'));
+    document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
     if (typeof closeAssistant === 'function') closeAssistant();
     if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
     document.getElementById('cameraView').classList.remove('open');
@@ -100,7 +100,7 @@ function goHome() {
   // Close immediately in state; CSS owns the transition, avoiding stale timers.
   document.querySelectorAll('.app-view.open').forEach(v=>{
     v.classList.remove('open');v.style.transform='';v.style.opacity='';v.style.transition='';
-    if(v.id.startsWith('sub_'))v.remove();
+    v.remove();
   });
   document.getElementById('cameraView').classList.remove('open');
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight();
@@ -112,7 +112,7 @@ function goHome() {
   document.getElementById('dynamicIsland').classList.remove('expanded','compact');
 }
 function closeAllApps() {
-  document.querySelectorAll('.app-view').forEach(v => v.classList.remove('open'));
+  document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
   document.getElementById('cameraView').classList.remove('open');
   closeCC();
   closeNotif();
@@ -121,7 +121,7 @@ function closeAllApps() {
   document.getElementById('dynamicIsland').classList.remove('expanded', 'compact');
 }
 function closeApp() {
-  document.querySelectorAll('.app-view').forEach(v => v.classList.remove('open'));
+  document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
   document.getElementById('cameraView').classList.remove('open');
   if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
 }

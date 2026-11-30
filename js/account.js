@@ -7,11 +7,11 @@
   function setError(value){el('accountError').textContent=value||'';}
   function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT'&&!child.inert){child.inert=true;ownedInert.add(child);}}
   function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of ownedInert)child.inert=false;ownedInert.clear();}
-  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();return false;};
+  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();if(!checking&&typeof closeAllApps==='function'){closeAllApps();closeAssistant();State.currentApp=null;State.openApps=[];}return false;};
   function renderMode(){
     const complete=mode==='complete',create=mode==='create',handle=mode==='signin';
     el('accountHeading').textContent=complete?'Finish your Kay ID':create?'Create your Kay ID':handle?'Sign in with Kay ID':'Sign in with email';
-    el('accountSubheading').textContent=complete?'Choose your unique public identity.':create?'Choose a public .kay identity and verify your private email.':handle?'Enter your Kay ID and password.':'Use your registered email and password.';
+    el('accountSubheading').textContent=complete?'Choose your unique public identity.':create?'Choose your public .kay identity and a password. No email link is needed when password-only signup is enabled.':handle?'Enter your Kay ID and password.':'Use your registered email and password.';
     el('kayIdentityFields').hidden=!(complete||create||handle);
     el('kayIdInput').required=complete||create||handle;
     el('kayEmailFields').hidden=!(create||mode==='email');
@@ -39,7 +39,7 @@
         const result=mode==='create'?await Supa.signUpKay(id.value,password,email):await Supa.signInKay(mode==='signin'?id.value:email,password);
         if(result.error)throw result.error;
         el('kayPasswordInput').value='';
-        if(result.needsConfirmation){mode='email';renderMode();setError('Check your email for a verification link, then sign in.');return;}
+        if(result.needsConfirmation){mode='email';renderMode();setError('Password-only signup is not enabled on the authentication server. Contact the KayPhone administrator.');return;}
         if(result.needsProfile){mode='complete';renderMode();setError(result.profileError||'Choose your Kay ID.');return;}
         hideGate();if(typeof renderHome==='function')renderHome();
       }catch(error){const message=error.message||'Request failed.';setError(/fetch|network|load failed/i.test(message)?'Could not reach Kay ID. Check your connection and retry.':message);}
@@ -60,20 +60,20 @@
     const account = await Supa.getAccount();
     const kayId = account && account.kay_id ? account.kay_id : 'Kay ID not set';
     const recovery = account && account.recovery_email ? account.recovery_email : 'Not added';
-    openSubPage('Kay ID', '<div style="padding:16px;"><div style="text-align:center;padding:18px 0 22px;"><div class="account-logo" style="margin:0 auto 12px;">K</div><div style="font-size:20px;font-weight:700;color:#fff;">' + escapeHtml(kayId) + '</div><div style="font-size:12px;color:var(--ios-text-secondary);margin-top:5px;">Your Kay identity</div></div><div style="background:rgba(255,255,255,.06);border-radius:14px;overflow:hidden;"><div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid rgba(255,255,255,.06);"><span style="color:#fff;">Private sign-in email</span><span style="color:var(--ios-text-secondary);font-size:13px;">' + escapeHtml(recovery) + '</span></div><div style="display:flex;justify-content:space-between;padding:14px;"><span style="color:#fff;">Session</span><span style="color:var(--ios-green);font-size:13px;">This device</span></div></div><div style="margin-top:14px;padding:14px;background:rgba(255,255,255,.06);border-radius:14px;color:var(--ios-text-secondary);font-size:12px;line-height:1.5;">Your password is managed by Supabase Auth and is never stored in KayPhone.</div><div style="margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,69,58,.12);color:var(--ios-red);text-align:center;font-weight:600;cursor:pointer;" data-kaylogout="true">Sign Out on This Device</div><div style="margin-top:10px;padding:14px;border-radius:14px;background:rgba(255,69,58,.08);color:var(--ios-red);text-align:center;font-weight:600;cursor:pointer;" data-kayreset="true">Erase Local Device Data</div></div>', 'Settings');
+    openSubPage('Kay ID', '<div style="padding:16px;"><div style="text-align:center;padding:18px 0 22px;"><div class="account-logo" style="margin:0 auto 12px;">K</div><div style="font-size:20px;font-weight:700;color:#fff;">' + escapeHtml(kayId) + '</div><div style="font-size:12px;color:var(--ios-text-secondary);margin-top:5px;">Your Kay identity</div></div><div style="background:rgba(255,255,255,.06);border-radius:14px;overflow:hidden;"><div style="display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid rgba(255,255,255,.06);"><span style="color:#fff;">Private sign-in email</span><span style="color:var(--ios-text-secondary);font-size:13px;">' + escapeHtml(recovery) + '</span></div><div style="display:flex;justify-content:space-between;padding:14px;"><span style="color:#fff;">Session</span><span style="color:var(--ios-green);font-size:13px;">This device</span></div></div><div style="margin-top:14px;padding:14px;background:rgba(255,255,255,.06);border-radius:14px;color:var(--ios-text-secondary);font-size:12px;line-height:1.5;">Your password is managed by Supabase Auth. An email address is a private login identifier, not proof of email ownership.</div><div style="margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,69,58,.12);color:var(--ios-red);text-align:center;font-weight:600;cursor:pointer;" data-kaylogout="true">Sign Out on This Device</div><div style="margin-top:10px;padding:14px;border-radius:14px;background:rgba(255,69,58,.08);color:var(--ios-red);text-align:center;font-weight:600;cursor:pointer;" data-kayreset="true">Erase Local Device Data</div></div>', 'Settings');
   };
 
   document.addEventListener('click', async function (event) {
     if (event.target.closest('[data-kaylogout]')) {
       if (!confirm('Sign out of this KayPhone device? Your cloud account stays safe.')) return;
-      await Supa.signOutKay();
-      localStorage.clear();
+      try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
       location.reload();
     }
     if (event.target.closest('[data-kayreset]')) {
       if (!confirm('Erase local KayPhone data and sign out? Cloud data will remain in your Kay account.')) return;
-      await Supa.signOutKay();
-      localStorage.clear();
+      try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
       try { indexedDB.deleteDatabase('KayPhoneApps'); } catch (e) {}
       location.reload();
     }

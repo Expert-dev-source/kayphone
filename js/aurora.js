@@ -148,7 +148,7 @@
     const item=e.target.closest('.app-item[data-appid]');
     if(!item||State.locked)return;
     const r=item.getBoundingClientRect(),p=phone.getBoundingClientRect();
-    phone.style.setProperty('--kay-origin',((r.left+r.width/2-p.left)/p.width*100)+'% '+((r.top+r.height/2-p.top)/p.height*100)+'%');
+    phone.style.setProperty('--kay-origin',Math.max(0,Math.min(100,(r.left+r.width/2-p.left)/p.width*100))+'% '+Math.max(0,Math.min(100,(r.top+r.height/2-p.top)/p.height*100))+'%');
   },true);
   phone.addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse'||reduced())return;

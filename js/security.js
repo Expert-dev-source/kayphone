@@ -21,5 +21,5 @@ function escapeHtml(str) {
 // backslashes matters more than escaping angle brackets.
 function escapeAttr(str) {
   if (str === null || str === undefined) return '';
-  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return escapeHtml(str);
 }

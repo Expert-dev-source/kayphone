@@ -98,16 +98,10 @@ function saveData() {
 }
 function safeCloseView(id) {
   const view = document.getElementById('view-' + id);
-  if (view) {
-    view.style.transition = 'transform 0.3s cubic-bezier(0.32,0.72,0,1), opacity 0.3s';
-    view.style.transform = 'translateX(100%)';
-    view.style.opacity = '0.5';
-    setTimeout(function() {
-      view.classList.remove('open');
-      view.style.transform = '';
-      view.style.opacity = '';
-      view.style.transition = '';
-    }, 300);
+  if(view){
+    view.classList.remove('open');view.style.transform='';view.style.opacity='';view.style.transition='';
+    if(typeof view.kayCleanup==='function'){const fn=view.kayCleanup;view.kayCleanup=null;try{fn();}catch(e){console.warn('App cleanup failed');}}
+    view.remove();
   }
-  State.currentApp = null;
+  if(State.currentApp===id)State.currentApp=null;
 }

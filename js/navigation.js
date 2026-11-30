@@ -13,7 +13,7 @@ function openSubPage(title, html, parentId) {
         '<span style="font-size:18px;color:var(--ios-blue);">‹</span>' +
         '<span style="font-size:15px;color:var(--ios-blue);">' + (parentId ? parentId.charAt(0).toUpperCase() + parentId.slice(1) : 'Back') + '</span>' +
       '</div>' +
-      '<span class="app-view-title">' + title + '</span>' +
+      '<span class="app-view-title">' + escapeHtml(title) + '</span>' +
     '</div>' +
     '<div class="app-view-body">' + html + '</div>';
   document.getElementById('appViews').appendChild(page);
@@ -24,8 +24,7 @@ function openSubPage(title, html, parentId) {
   // Override back button to slide out instead of just hiding
   page.querySelector('[data-closeid]').addEventListener('click', function(e) {
     e.stopPropagation();
-    page.style.transform = 'translateX(100%)';
-    setTimeout(function() { page.remove(); }, 350);
+    page.classList.remove('open');page.remove();
   });
 }
 

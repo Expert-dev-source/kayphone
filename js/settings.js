@@ -160,97 +160,14 @@ const Settings = {
     '</div>';
   },
 
-  mainHTML: function() {
-    const R = Settings.row.bind(Settings);
-    const S = Settings.section.bind(Settings);
-    const battPct = document.getElementById('lockBatteryPct') ? document.getElementById('lockBatteryPct').textContent : '84%';
-
-    return (
-      '<div style="padding:8px 16px 4px;"><div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.08);border-radius:13px;padding:10px 12px;"><span style="font-size:17px;color:var(--ios-text-secondary);">⌕</span><input id="settingsSearch" type="search" placeholder="Search Settings" aria-label="Search Settings" style="flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:15px;min-width:0;"></div></div>' +
-      // Profile card
-      '<div style="margin:8px 16px 20px;background:rgba(255,255,255,0.05);border-radius:16px;padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer;" data-settingaction="profile">' +
-        '<div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--ios-blue),var(--ios-purple));display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;box-shadow:0 4px 20px rgba(10,132,255,0.3);">K</div>' +
-        '<div style="flex:1;min-width:0;"><div id="kaySettingsIdentity" style="font-size:18px;font-weight:700;color:#fff;overflow-wrap:anywhere;">Kay ID</div>' +
-        '<div style="font-size:13px;color:var(--ios-blue);margin-top:2px;">Account, privacy & cloud files</div></div>' +
-        '<span style="color:var(--ios-text-tertiary);font-size:18px;">›</span>' +
-      '</div>' +
-
-      S('Connectivity', [
-        R('📶','linear-gradient(135deg,#0A84FF,#005CC5)','Wi-Fi',navigator.onLine?'Online':'Offline','wifi'),
-        R('🔷','linear-gradient(135deg,#0A84FF,#5E5CE6)','Bluetooth','On','bluetooth'),
-        R('📡','linear-gradient(135deg,#30D158,#0A84FF)','Mobile Data','On','cellular'),
-        R('🔥','linear-gradient(135deg,#FF9F0A,#FF6B00)','Personal Hotspot','Off','hotspot'),
-        R('✈️','linear-gradient(135deg,#8E8E93,#636366)','Airplane Mode','','airplane', 'kayv3_airplane'),
-        R('🌐','linear-gradient(135deg,#0A84FF,#30D158)','VPN','Not Connected','vpn'),
-      ]) +
-
-      S('Display & Sound', [
-        R('☀️','linear-gradient(135deg,#FFD60A,#FF9F0A)','Display & Brightness','','display'),
-        R('🌙','linear-gradient(135deg,#5E5CE6,#BF5AF2)','Dark Mode','Always On','darkmode'),
-        R('🔔','linear-gradient(135deg,#FF453A,#FF375F)','Notifications','','notifications'),
-        R('🔊','linear-gradient(135deg,#FF9F0A,#FFD60A)','Sounds & Haptics','','sounds'),
-        R('📳','linear-gradient(135deg,#8E8E93,#636366)','Haptic Feedback','', 'haptics', 'kayv3_haptics'),
-        R('👁️','linear-gradient(135deg,#0A84FF,#64D2FF)','Always On Display','', 'aod', 'kayv3_aod'),
-      ]) +
-
-      S('Security & Privacy', [
-        R('🔒','linear-gradient(135deg,#FF9F0A,#FF6B00)','Change Passcode','','changepasscode'),
-        R('👤','linear-gradient(135deg,#30D158,#0A84FF)','Local device lock','Passcode','faceid'),
-        R('🛡️','linear-gradient(135deg,#5E5CE6,#BF5AF2)','Privacy & Security','','privacy'),
-        R('📍','linear-gradient(135deg,#FF453A,#FF375F)','Location Services','On','location'),
-        R('🔑','linear-gradient(135deg,#FF9F0A,#FFD60A)','Passwords','','passwords'),
-        R('🧹','linear-gradient(135deg,#30D158,#64D2FF)','App Tracking','Block All','tracking', 'kayv3_tracking'),
-      ]) +
-
-      S('Apps & Features', [
-        R('📱','linear-gradient(135deg,#0A84FF,#5E5CE6)','Home Screen','','homescreen'),
-        R('🚀','linear-gradient(135deg,#000,#1a1a2e)','Boot Screen','','bootscreen'),
-        R('🔍','linear-gradient(135deg,#8E8E93,#636366)','Spotlight Search','','spotlight_settings'),
-        R('💬','linear-gradient(135deg,#30D158,#0A84FF)','Messages','','messages_settings'),
-        R('📷','linear-gradient(135deg,#636366,#3a3a3c)','Camera','','camera_settings'),
-        R('🗺️','linear-gradient(135deg,#30D158,#64D2FF)','Maps','','maps_settings'),
-        R('🌐','linear-gradient(135deg,#0A84FF,#5E5CE6)','Safari','','safari_settings'),
-        R('🎵','linear-gradient(135deg,#FF375F,#FF9F0A)','Music','','music_settings'),
-      ]) +
-
-      S('Kay workspace', [
-        R('🧠','linear-gradient(135deg,#5E5CE6,#BF5AF2)','Modes & Routines','Sleep, Work','modes'),
-        R('🪟','linear-gradient(135deg,#0A84FF,#64D2FF)','Link to Windows','Ready','linkwindows'),
-        R('🔐','linear-gradient(135deg,#30D158,#0A84FF)','Secure Folder','Protected','securefolder'),
-        R('📊','linear-gradient(135deg,#FF9F0A,#FF453A)','Digital Wellbeing','Not measured','wellbeing'),
-        R('✨','linear-gradient(135deg,#BF5AF2,#FF375F)','Edge Panels','Enabled','edgepanels'),
-        R('🏠','linear-gradient(135deg,#30D158,#64D2FF)','Smart Home','Not connected','smarthome'),
-      ]) +
-
-      S('System', [
-        R('🔋','linear-gradient(135deg,#30D158,#0A84FF)','Battery', battPct,'battery'),
-        R('💾','linear-gradient(135deg,#0A84FF,#5E5CE6)','Storage','','storage'),
-        R('☁️','linear-gradient(135deg,#64D2FF,#0A84FF)','Kay Cloud','Private storage','icloud'),
-        R('♿','linear-gradient(135deg,#0A84FF,#30D158)','Accessibility','','accessibility'),
-        R('🌍','linear-gradient(135deg,#FF9F0A,#FF6B00)','Language & Region','English','language'),
-        R('⌨️','linear-gradient(135deg,#8E8E93,#636366)','Keyboard','','keyboard'),
-        R('🔄','linear-gradient(135deg,#30D158,#0A84FF)','Software Update','Up to date','update'),
-        R('📱','linear-gradient(135deg,#8E8E93,#636366)','About','Kay OS 4','about'),
-      ]) +
-
-      // Danger zone
-      '<div style="margin:0 16px 8px;">' +
-        '<div style="background:rgba(255,69,58,0.12);border:1px solid rgba(255,69,58,0.2);border-radius:14px;overflow:hidden;">' +
-          '<div class="settings-row" data-settingaction="cleardata" style="border-bottom:1px solid rgba(255,69,58,0.15);">' +
-            '<div class="settings-icon" style="background:linear-gradient(135deg,#FF453A,#FF375F);">🗑️</div>' +
-            '<span class="settings-label" style="color:var(--ios-red);">Clear All App Data</span>' +
-          '</div>' +
-          '<div class="settings-row" data-settingaction="reset">' +
-            '<div class="settings-icon" style="background:linear-gradient(135deg,#FF9F0A,#FF6B00);">🔄</div>' +
-            '<span class="settings-label" style="color:var(--ios-orange);">Reset All Settings</span>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-
-      '<div style="margin:16px 16px 30px;">' +
-        '<div style="background:rgba(255,59,48,0.12);border:1px solid rgba(255,59,48,0.2);border-radius:14px;padding:14px;text-align:center;cursor:pointer;color:var(--ios-red);font-size:16px;font-weight:600;" data-settingaction="lockphone">🔒  Lock Phone</div>' +
-      '</div>'
-    );
+  mainHTML: function(){
+    const R=(label,right,action)=>Settings.row('','',label,right,action);
+    const S=Settings.section.bind(Settings);
+    return '<div class="utility-shell"><header class="utility-card kay-cloud-hero"><small>KAY / SYSTEM</small><h2>Settings</h2><span>Manage your workspace, account and privacy.</span></header><div class="utility-card" data-settingaction="profile"><b id="kaySettingsIdentity">Kay ID</b><span>Account and sign out</span></div><label class="kay-field"><span>Find a setting</span><input id="settingsSearch" type="search" placeholder="Search settings"></label></div>'+
+    S('Personalization',[R('Display & brightness','','display'),R('Home screen','','homescreen'),R('Themes and motion','','customize'),R('App activity','','wellbeing')])+
+    S('Privacy & device',[R('App permissions','','privacy'),R('Change local passcode','','changepasscode'),R('Lock workspace','','lockphone'),R('Connection',navigator.onLine?'Online':'Offline','wifi'),R('Local storage','','storage')])+
+    S('Applications',[R('Kay Browser','','safari_settings'),R('Private cloud files','','icloud'),R('Notifications','','notifications')])+
+    S('System',[R('About KayPhone','','about'),R('Erase local data','','cleardata')]);
   },
 
   // ---- SUB-PAGES ----
@@ -701,6 +618,25 @@ document.addEventListener('click', function(e) {
   if (!action) return;
   e.stopPropagation();
 
+  if(action==='display'){
+    openSubPage('Display & brightness','<div class="utility-shell"><div class="utility-card"><b>Workspace brightness</b><span>Dims KayPhone only, not your actual display.</span><label class="kay-field"><span>Brightness</span><input type="range" min="40" max="100" data-kay-brightness></label></div><div class="utility-card"><b>Motion and themes</b><span>Use Customize on Home to adjust icon sizes, colors, wallpapers and motion.</span></div></div>','Settings');
+    const input=document.querySelector('[data-kay-brightness]');input.value=localStorage.getItem('kay_brightness_v1')||'100';input.oninput=()=>{localStorage.setItem('kay_brightness_v1',input.value);document.getElementById('phone').style.filter='brightness('+Number(input.value)/100+')';};return;
+  }
+  if(action==='homescreen'){goHome();document.querySelector('.kay-orbit-launch')?.click();return;}
+  if(action==='privacy'){KayCapabilities.privacy();return;}
+  if(action==='wellbeing'){KayCapabilities.wellbeing();return;}
+  if(action==='customize'){goHome();document.querySelector('.kay-orbit-launch')?.click();return;}
+  const simple=(title,body)=>openSubPage(title,'<div class="utility-shell"><div class="utility-card"><b>'+title+'</b><span>'+body+'</span></div></div>','Settings');
+  if(action==='wifi'){simple('Connection',navigator.onLine?'Browser reports an active network connection. Manage Wi-Fi, mobile data and Bluetooth in your real device settings.':'Browser reports that it is offline.');return;}
+  if(action==='icloud'){openApp('files');return;}
+  if(action==='safari_settings'){openApp('safari');return;}
+  if(action==='notifications'){openNotif();return;}
+  if(action==='storage'){
+    openSubPage('Local storage','<div class="utility-shell"><div class="utility-card"><b>Browser storage</b><span data-kay-storage>Measuring…</span></div><div class="utility-note">Browser-wide storage estimate for this site, not your device disk or Supabase quota.</div></div>','Settings');
+    const node=document.querySelector('[data-kay-storage]');if(navigator.storage?.estimate)navigator.storage.estimate().then(v=>{if(node)node.textContent=(v.usage/1048576).toFixed(2)+' MB used of approximately '+(v.quota/1048576).toFixed(0)+' MB available';}).catch(()=>{if(node)node.textContent='Estimate unavailable';});else if(node)node.textContent='Estimate unavailable';return;
+  }
+  if(action==='about'){simple('KayPhone OS','Kay OS 4 · Browser workspace. Hardware controls, native apps and biometric authentication are not provided by this web app.');return;}
+  if(action==='cleardata'){if(confirm('Erase locally stored KayPhone data and sign out? Cloud records remain in your account.')){Supa.signOutKay().finally(()=>{for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);try{indexedDB.deleteDatabase('KayPhoneApps');}catch{}location.reload();});}return;}
   const subPages = {
     wifi: 'Wi-Fi', bluetooth: 'Bluetooth', display: 'Display & Brightness',
     notifications: 'Notifications', sounds: 'Sounds & Haptics', privacy: 'Privacy & Security',

@@ -31,6 +31,6 @@ console.log(url?'KayPhone build: Supabase server proxy configured.':'KayPhone bu
 
 // Rotate the public shell cache whenever any shipped UI asset changes.
 const digest=createHash('sha256');
-function hashTree(dir){for(const name of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const path=resolve(dir,name.name);if(name.isDirectory())hashTree(path);else if(name.isFile()&&name.name!=='config.js'){digest.update(path.slice(out.length));digest.update(readFileSync(path));}}}
+function hashTree(dir){for(const name of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const path=resolve(dir,name.name);if(name.isDirectory())hashTree(path);else if(name.isFile()){digest.update(path.slice(out.length));digest.update(readFileSync(path));}}}
 hashTree(out);
 const worker=resolve(out,'sw.js');if(existsSync(worker)){const code=readFileSync(worker,'utf8').replace(/const CACHE='kayos-shell-[^']*';/, "const CACHE='kayos-shell-"+digest.digest('hex').slice(0,16)+"';");writeFileSync(worker,code);}
