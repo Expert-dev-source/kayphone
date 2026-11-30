@@ -157,3 +157,76 @@ body[data-kay-motion="off"] .wallpaper::before { transform:none!important; }
 
 #kayOfflineNotice{position:absolute;top:calc(var(--kay-top) + 31px);left:50%;transform:translateX(-50%);max-width:90%;padding:5px 10px;border-radius:20px;background:#f4dba4;color:#34280b;font-size:10px;font-weight:700;z-index:1003;pointer-events:none;white-space:nowrap}
 #kayOfflineNotice[hidden]{display:none}
+
+/* Mobile-first signature system: Prism, adaptive icon tiles and real navigation. */
+:root{--kay-icon-size:57px;--kay-icon-radius:19px;--kay-icon-ink:#eaf8ec;--kay-nav-height:54px}
+body[data-kay-density=compact]{--kay-icon-size:46px;--kay-icon-radius:15px}
+body[data-kay-density=large]{--kay-icon-size:68px;--kay-icon-radius:22px}
+body[data-kay-look=ocean]{--kay-icon-ink:#d1f7ff}
+body[data-kay-look=ember]{--kay-icon-ink:#ffe6d5}
+.phone .app-item[data-appid] .app-icon{width:var(--kay-icon-size);max-width:100%;height:var(--kay-icon-size);border-radius:var(--kay-icon-radius);background:linear-gradient(145deg,rgba(245,255,248,.15),rgba(245,255,248,.025)),#223e34!important;color:var(--kay-icon-ink);border:1px solid rgba(236,255,242,.23);box-shadow:inset 0 1px rgba(255,255,255,.2),0 5px 12px rgba(0,0,0,.16);overflow:hidden}
+.phone .app-item[data-appid] .app-icon::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent 43%);box-shadow:none;pointer-events:none}
+.phone .app-item[data-appid] .kay-app-glyph svg{width:clamp(21px,calc(var(--kay-icon-size)*.48),34px);height:clamp(21px,calc(var(--kay-icon-size)*.48),34px);stroke-width:1.7}
+.phone .app-item[data-appid=space] .app-icon,.phone .app-item[data-appid=studio] .app-icon,.phone .app-item[data-appid=assistant] .app-icon{background:var(--kay-acid)!important;color:#15251b;border-color:transparent}
+body[data-kay-icons=solid] .phone .app-item[data-appid] .app-icon{background:var(--kay-acid)!important;color:#14221b;border-color:transparent;box-shadow:none}
+body[data-kay-icons=mono] .phone .app-item[data-appid] .app-icon{background:#17231f!important;color:#eaf5ec;border-color:#4c6055;box-shadow:none}
+body[data-kay-icons=solid] .app-icon::after,body[data-kay-icons=mono] .app-icon::after{display:none}
+body[data-kay-backdrop=prism] .wallpaper::before{inset:-20%;background:conic-gradient(from 35deg at 48% 45%,transparent 0deg,rgba(140,226,178,.16) 38deg,transparent 78deg,rgba(184,239,145,.26) 128deg,transparent 177deg,rgba(99,181,169,.22) 255deg,transparent 320deg);filter:blur(20px);transform:rotate(-10deg) translate3d(var(--kay-x,0px),var(--kay-y,0px),0) scale(1.1)}
+body[data-kay-backdrop=mesh] .wallpaper::before{background:radial-gradient(ellipse at 15% 15%,rgba(176,232,127,.32),transparent 50%),radial-gradient(ellipse at 95% 80%,rgba(79,183,206,.30),transparent 52%);filter:blur(12px)}
+body[data-kay-backdrop=plain] .wallpaper::before{display:none}
+body[data-kay-look=ocean][data-kay-backdrop=prism] .wallpaper::before{background:conic-gradient(from 45deg,transparent,rgba(96,218,247,.4),transparent,rgba(109,139,237,.4),transparent)}
+body[data-kay-look=ember][data-kay-backdrop=prism] .wallpaper::before{background:conic-gradient(from 45deg,transparent,rgba(255,170,100,.34),transparent,rgba(220,100,142,.34),transparent)}
+body[data-kay-clock=thin] .lock-time{font-weight:200;letter-spacing:-.055em}
+body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:500;letter-spacing:-.08em}
+.kay-system-nav{display:none}
+.kay-system-nav[hidden]{display:none!important}
+.kay-orbit-panel{overscroll-behavior:contain}
+.kay-orbit-looks button{font-size:12px;font-weight:600}
+.kay-orbit-top h2{margin:0}
+.kay-home-top .kay-orbit-launch{min-height:44px;background:rgba(232,255,226,.09)}
+@media(max-width:600px){
+ .kay-system-nav{position:absolute;z-index:340;bottom:0;left:0;right:0;height:calc(var(--kay-nav-height) + env(safe-area-inset-bottom,0px));padding:4px 24px env(safe-area-inset-bottom,0px);display:flex;align-items:center;justify-content:space-around;background:rgba(10,23,19,.92);border-top:1px solid rgba(235,255,240,.13);backdrop-filter:blur(20px)}
+ .kay-system-nav button{width:56px;height:44px;border:0;border-radius:14px;background:transparent;color:#d2e3d6;display:grid;place-items:center;cursor:pointer}
+ .kay-system-nav button:active{background:rgba(255,255,255,.10);transform:scale(.92)}
+ .kay-system-nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+ .kay-system-nav button:last-child{color:var(--kay-acid)}
+ .phone:has(.kay-system-nav:not([hidden])) .app-view{bottom:calc(var(--kay-nav-height) + env(safe-area-inset-bottom,0px))}
+ .phone:has(.kay-system-nav:not([hidden])) .dock{bottom:calc(var(--kay-nav-height) + var(--kay-bottom) + 4px)}
+ .phone:has(.kay-system-nav:not([hidden])) .page-dots{bottom:calc(var(--kay-nav-height) + var(--kay-bottom) + 78px)}
+ .phone:has(.kay-system-nav:not([hidden])) .home-page{padding-bottom:calc(var(--kay-nav-height) + var(--kay-bottom) + 114px)}
+ .phone:has(.kay-system-nav:not([hidden])) .home-bar{display:none}
+ .home-page{padding-left:2px;padding-right:2px}
+ .kay-home-top{flex-wrap:nowrap;gap:7px}
+ .kay-home-brand{font-size:13px;letter-spacing:1.4px;white-space:nowrap}
+ .kay-search-button kbd{display:none}
+ .kay-home-hero{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:8px;padding:14px 0 9px}
+ .kay-home-eyebrow{grid-column:1/-1;letter-spacing:1.4px}
+ .kay-home-time{font-size:clamp(42px,14vw,67px);line-height:1.05}
+ .kay-home-greeting{max-width:96px;text-align:right;font-size:12px;line-height:1.3;margin:0 0 6px}
+ .kay-home-status{letter-spacing:.7px}
+ .kay-quick-label{margin:6px 0}
+ .kay-quick-action{min-height:54px}
+ .kay-space-home{min-height:57px;padding:9px 12px}
+ .home-grid{gap:12px 5px}
+ .app-item{gap:5px}
+ .app-name{font-size:11px}
+ .home-widgets .widget{border-radius:17px}
+ .widget-header{letter-spacing:.55px}
+ .lock-screen{padding:calc(var(--kay-top) + 56px) 22px calc(var(--kay-bottom) + 20px);justify-content:space-between;overflow-y:auto;touch-action:pan-y}
+ .lock-screen>div:first-child{width:100%;max-width:420px}
+ .lock-date{font-size:14px;letter-spacing:.4px;margin:11px 0 0}
+ .lock-time{font-size:clamp(70px,21vw,99px);font-weight:650;letter-spacing:-.085em}
+ .lock-widgets{margin-top:22px;gap:8px}
+ .lock-widget{border-radius:18px;padding:10px}
+ .kay-orbit-panel{max-height:92%;padding:16px 15px calc(var(--kay-bottom) + 20px)}
+ .kay-orbit-actions{gap:6px;margin-bottom:12px}
+ .kay-orbit-looks{margin-bottom:12px;gap:6px}
+ .kay-orbit small{margin:7px 0}
+ .cc-panel,.nc-panel{padding-left:14px;padding-right:14px}
+ .cc-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .cc-tile{padding:12px 4px;min-height:68px;border-radius:16px}
+ .cc-tile-label{font-size:10px}
+}
+@media(max-width:360px){.kay-home-top .kay-orbit-launch{font-size:10px;padding:8px}.kay-home-brand{font-size:11px}.kay-search-button{padding:8px 10px}.home-grid{gap:10px 3px}.kay-home-intro{padding-left:12px;padding-right:12px}.kay-quick-row,.home-widgets{margin-left:10px;margin-right:10px}}
+@media(max-width:600px) and (max-height:690px){.lock-screen{padding-top:calc(var(--kay-top) + 44px)}.lock-time{font-size:62px}.lock-widgets{margin-top:12px}.kay-home-time{font-size:43px}.kay-home-greeting{font-size:11px}.kay-quick-action{min-height:49px}}
+@media(prefers-reduced-motion:reduce){body .wallpaper::before{transform:none!important}}
