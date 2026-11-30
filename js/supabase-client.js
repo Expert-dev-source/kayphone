@@ -285,8 +285,13 @@ const Supa = (function () {
         const { data, error } = await client.storage.from(bucketName).list(currentUser.id, {
           sortBy: { column: 'created_at', order: 'desc' },
         });
-        if (error) { console.error('[Supa] list storage', bucketName, error.message); return []; }
+        if (error) throw Error('Could not load private files. Check database policies and connectivity.');
         return (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+      },
+      download: async function(fileName) {
+        if (!client || !currentUser || currentUser.is_anonymous || !/^[a-zA-Z0-9._-]{1,180}$/.test(fileName)) return null;
+        const {data,error}=await client.storage.from(bucketName).download(currentUser.id+'/'+fileName);
+        return error?null:data;
       },
       getSignedUrl: async function (fileName, expiresSeconds) {
         if (!client || !currentUser) return null;
