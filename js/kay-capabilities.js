@@ -27,5 +27,6 @@ function wellbeing(){
  for(const [id,ms] of entries){const row=document.createElement('div');row.className='utility-row';const name=document.createElement('span');name.textContent=installedApps.find(a=>a.id===id).name;const time=document.createElement('small');time.textContent=Math.round(ms/1000)+' s';row.append(name,time);root.append(row);}
  if(!entries.length)root.textContent='No activity recorded yet.';
 }
+const brightness=Math.max(40,Math.min(100,Number(localStorage.getItem('kay_brightness_v1'))||100));document.getElementById('phone').style.filter='brightness('+brightness/100+')';
 window.KayCapabilities={allowed,set,media,location,usage,privacy,wellbeing};
 })();
