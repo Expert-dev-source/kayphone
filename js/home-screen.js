@@ -80,7 +80,6 @@ function openApp(id) {
     if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
     document.getElementById('cameraView').classList.remove('open');
   }
-  if (State.currentApp && State.currentApp !== id) pushHistory(State.currentApp);
   State.currentApp = id;
   if (app.isCustom || (app.html && !Apps[id])) {
     openCustomApp(app);
@@ -98,17 +97,10 @@ function goHome() {
   if (State.locked) return;
   if (typeof closeAssistant === 'function') closeAssistant();
   haptic('light');
-  // Animate open app out
-  document.querySelectorAll('.app-view.open').forEach(function(v) {
-    v.style.transition = 'transform 0.28s ease, opacity 0.28s ease';
-    v.style.transform = 'translateX(100%)';
-    v.style.opacity = '0';
-    setTimeout(function() {
-      v.classList.remove('open');
-      v.style.transform = '';
-      v.style.opacity = '';
-      v.style.transition = '';
-    }, 300);
+  // Close immediately in state; CSS owns the transition, avoiding stale timers.
+  document.querySelectorAll('.app-view.open').forEach(v=>{
+    v.classList.remove('open');v.style.transform='';v.style.opacity='';v.style.transition='';
+    if(v.id.startsWith('sub_'))v.remove();
   });
   document.getElementById('cameraView').classList.remove('open');
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight();
