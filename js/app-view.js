@@ -9,7 +9,7 @@ function getOrCreateView(appId, title, html, actions) {
   view.dataset.viewid = appId;
   view.innerHTML =
     '<div class="app-view-header">' +
-      '<div class="app-view-back" data-closeid="' + appId + '"><span>←</span></div>' +
+      '<button type="button" class="app-view-back" aria-label="Back" data-closeid="' + appId + '"><span>←</span></button>' +
       '<span class="app-view-title">' + title + '</span>' +
       (actions ? '<div class="app-view-actions">' + actions + '</div>' : '') +
     '</div>' +
@@ -161,3 +161,6 @@ document.addEventListener('keypress', function(e) {
 
 // ===== APP DEFINITIONS =====
 const Apps = {};
+
+// Cleanup when views are closed or replaced, including navigation away from media apps.
+new MutationObserver(records=>{const cleanup=v=>{if(v&&typeof v.kayCleanup==='function'){const fn=v.kayCleanup;v.kayCleanup=null;try{fn();}catch(e){console.warn('App cleanup:',e.message);}}};for(const r of records){if(r.type==='attributes'&&r.target.matches('.app-view')&&!r.target.classList.contains('open'))cleanup(r.target);for(const n of r.removedNodes||[])if(n instanceof Element){if(n.matches('.app-view'))cleanup(n);n.querySelectorAll('.app-view').forEach(cleanup);}}}).observe(document.getElementById('appViews'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
