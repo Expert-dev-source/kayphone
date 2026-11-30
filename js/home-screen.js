@@ -95,6 +95,7 @@ function openApp(id) {
   } else {
     showToast('📱', 'Opening ' + app.name);
   }
+  window.KaySession?.read(id);
   app.badge = 0;
   renderHome();
   renderDock();
@@ -159,7 +160,7 @@ function renderSwitcher() {
       '</div>' +
       '<div class="switcher-card-info">' +
         '<div class="switcher-card-icon" style="background:' + app.bg + ';">' + app.icon + '</div>' +
-        '<div style="flex:1;"><div class="switcher-card-name">' + app.name + '</div>' +
+        '<div style="flex:1;"><div class="switcher-card-name">' + escapeHtml(app.name) + '</div>' +
         '<div style="font-size:11px;color:var(--ios-text-secondary);">' + 'Open again' + '</div></div>' +
       '</div>' +
     '</div>';
