@@ -64,6 +64,7 @@ function goToPage(page) {
   syncHomePages();
   var c = document.getElementById('homePages');
   if (c) c.style.transform = 'translateX(-' + page * 100 + '%)';
+  const active=document.querySelectorAll('.home-page')[page];if(active)active.scrollLeft=0;
   document.querySelectorAll('.page-dot').forEach(function(d, i) {
     d.classList.toggle('active', i === page);
   });
