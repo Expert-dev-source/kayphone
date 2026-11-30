@@ -42,10 +42,15 @@
     const button=$('kayMotionToggle');
     if(button){button.textContent=mode==='off'?'Motion: off':'Motion: automatic';button.setAttribute('aria-pressed',String(mode==='off'));}
   }
+  function setWorkspace(mode){
+    document.body.dataset.kayWorkspace=mode==='wide'?'wide':'phone';
+    write('kayos_workspace',document.body.dataset.kayWorkspace);
+    const b=$('kayWorkspaceToggle');if(b){b.textContent=mode==='wide'?'Desktop: workspace':'Desktop: phone';b.setAttribute('aria-pressed',String(mode==='wide'));}
+  }
   let lastFocus=null;
   const panel=document.createElement('div');
   panel.className='kay-orbit';panel.id='kayOrbit';panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');
-  panel.innerHTML='<section class="kay-orbit-panel" role="dialog" aria-modal="true" aria-labelledby="kayOrbitTitle"><header class="kay-orbit-top"><div><small>KAY OS 4 / AURORA</small><h2 id="kayOrbitTitle">Quick controls</h2></div><button type="button" data-orbit-action="close" aria-label="Close quick controls">×</button></header><div class="kay-orbit-actions"><button type="button" data-orbit-action="home">Home</button><button type="button" data-orbit-action="recent">Recent apps</button><button type="button" data-orbit-action="search">Search</button><button type="button" data-orbit-action="control">Control center</button><button type="button" data-orbit-action="space">Kay Space</button><button type="button" data-orbit-action="lock">Lock</button></div><small>Appearance · changes the ambient accents</small><div class="kay-orbit-looks"><button type="button" data-orbit-look="aurora">Aurora</button><button type="button" data-orbit-look="ocean">Ocean</button><button type="button" data-orbit-look="ember">Ember</button></div><button type="button" id="kayMotionToggle" data-orbit-action="motion"></button></section>';
+  panel.innerHTML='<section class="kay-orbit-panel" role="dialog" aria-modal="true" aria-labelledby="kayOrbitTitle"><header class="kay-orbit-top"><div><small>KAY OS 4 / AURORA</small><h2 id="kayOrbitTitle">Quick controls</h2></div><button type="button" data-orbit-action="close" aria-label="Close quick controls">×</button></header><div class="kay-orbit-actions"><button type="button" data-orbit-action="home">Home</button><button type="button" data-orbit-action="recent">Recent apps</button><button type="button" data-orbit-action="search">Search</button><button type="button" data-orbit-action="control">Control center</button><button type="button" data-orbit-action="space">Kay Space</button><button type="button" data-orbit-action="studio">Kay Studio</button><button type="button" data-orbit-action="lock">Lock</button></div><small>Appearance · changes the ambient accents</small><div class="kay-orbit-looks"><button type="button" data-orbit-look="aurora">Aurora</button><button type="button" data-orbit-look="ocean">Ocean</button><button type="button" data-orbit-look="ember">Ember</button></div><button type="button" id="kayMotionToggle" data-orbit-action="motion"></button> <button type="button" id="kayWorkspaceToggle" data-orbit-action="workspace"></button></section>';
   phone.append(panel);
   function close(restore=true){
     panel.classList.remove('open');panel.setAttribute('inert','');panel.setAttribute('aria-hidden','true');
@@ -65,11 +70,12 @@
     if(time&&time.textContent!==t)time.textContent=t;
     if(date&&date.textContent!==d)date.textContent=d;
   }
-  setLook(read('kayos_aurora_look','aurora'));setMotion(read('kayos_aurora_motion','auto'));
+  setLook(read('kayos_aurora_look','aurora'));setMotion(read('kayos_aurora_motion','auto'));setWorkspace(read('kayos_workspace','wide'));
   panel.addEventListener('click',e=>{
     if(e.target===panel){close();return;}
     const look=e.target.closest('[data-orbit-look]');if(look){setLook(look.dataset.orbitLook);return;}
     const action=e.target.closest('[data-orbit-action]')?.dataset.orbitAction;if(!action)return;
+    if(action==='workspace'){setWorkspace(document.body.dataset.kayWorkspace==='wide'?'phone':'wide');return;}
     if(action==='motion'){setMotion(document.body.dataset.kayMotion==='off'?'auto':'off');return;}
     if(action==='close'){close();return;}
     close(false);if(State.locked)return;
@@ -78,6 +84,7 @@
     else if(action==='search')openSpotlight();
     else if(action==='control')openCC();
     else if(action==='space')openApp('space');
+    else if(action==='studio')openApp('studio');
     else if(action==='lock')lockPhone();
   });
   document.addEventListener('keydown',e=>{
