@@ -242,3 +242,11 @@ The Aurora smoke workflow uses seven browser/viewport scenarios and exercises a 
 For browser-compatible packages that you have already downloaded, place their source under `vendor/` and add `kay.dependencies.json` at the project root, e.g. `{"my-math":"vendor/math.ts"}`. Imports such as `import { add } from 'my-math'` then resolve locally. This is not a complete npm package manager; packages that require Node APIs, build plugins or missing transitive dependencies cannot run as-is.
 
 The installable shell uses a versioned service worker cache containing only public static UI files, not configuration, accounts, cloud responses, or user records. Once cached, local shell features can reopen offline. React/TypeScript runtime CDN dependencies, cloud apps and maps still require connectivity. Bump the service worker cache version on shell releases. An offline badge indicates network status. The device passcode remains a local UI lock rather than hardware-grade security.
+
+### Real apps and private data
+
+Signed-in Notes, Reminders and Calendar now use their existing Supabase tables, with create/edit/delete and task completion. Guest data stays local and is not automatically copied into a Kay account. Files supports authenticated upload, download and deletion from the private files bucket (20 MB maximum per file). The UI reports failed saves rather than silently falling back to local storage.
+
+For an existing KayPhone database, apply [kay-private-data-hardening.sql](supabase/kay-private-data-hardening.sql) after the base schema and social migration. The script adds restrictive ownership and private storage policies, and limits shared room reads to signed-in, non-anonymous accounts. **Shared rooms are not private messages or end-to-end encrypted.** Verify with two distinct test accounts and an unauthenticated client before releasing. Never apply this script to a database belonging to a different product.
+
+The dialer opens the device's telephone handler; it does not independently make calls. Stocks is a saved symbol watchlist with external quotes, not a live market feed. KayPay does not hold funds or process payments.
