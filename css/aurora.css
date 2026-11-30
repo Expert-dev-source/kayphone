@@ -334,3 +334,5 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 #view-store [onclick="KayStudio.open()"]>div{background:radial-gradient(ellipse at 100% 0%,#365e49,#1b3027)!important;border:1px solid #486456!important;padding:20px 12px!important}
 #view-store .store-filter.active{color:#152519!important;background:var(--kay-acid)!important}
 @media(max-width:600px){.app-view .app-view-body{overscroll-behavior-y:contain}.assistant-panel{padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+#kayBrowseForm #browserUrl{width:100%}
