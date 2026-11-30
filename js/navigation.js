@@ -36,7 +36,7 @@ function settingsToggle(icon, bg, label, storageKey, defaultVal) {
     : defaultVal;
   return '<div class="settings-row" style="justify-content:space-between;" data-togglekey="' + storageKey + '">' +
     '<div style="display:flex;align-items:center;gap:12px;">' +
-      '<div class="settings-icon" style="background:' + bg + ';">' + icon + '</div>' +
+      '<div class="settings-icon kay-settings-icon">' + kaySettingsIcon(storageKey.replace(/^kayv3_/,'')) + '</div>' +
       '<span style="font-size:15px;color:#fff;">' + label + '</span>' +
     '</div>' +
     '<div class="toggle-switch ' + (val ? 'on' : '') + '" data-togglekey="' + storageKey + '">' +
