@@ -97,6 +97,7 @@ function speakAssistant(text) {
 
 function toggleAssistantListening() {
   if (kayAssistantListening) { stopAssistantListening(); return; }
+  if(!window.KayCapabilities?.allowed('microphone')){showToast('i','Microphone disabled in Kay privacy settings.');return;}
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
     addAssistantMessage('assistant', 'Voice input is not available in this browser. You can still type to me.');
