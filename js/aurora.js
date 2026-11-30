@@ -61,8 +61,9 @@
   function mount(){
     const header=phone.querySelector('.kay-home-top');if(header&&!header.contains(button))header.append(button);
     const time=$('lockTime'),date=$('lockDate');
-    const now=new Date();if(time)time.textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:false});
-    if(date)date.textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+    const now=new Date(),t=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:false}),d=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+    if(time&&time.textContent!==t)time.textContent=t;
+    if(date&&date.textContent!==d)date.textContent=d;
   }
   setLook(read('kayos_aurora_look','aurora'));setMotion(read('kayos_aurora_motion','auto'));
   panel.addEventListener('click',e=>{
@@ -88,13 +89,14 @@
         else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
       }else if(e.key!=='Enter'&&e.key!==' '){e.stopImmediatePropagation();}
     }else if(e.key==='o'&&(e.ctrlKey||e.metaKey)&&e.shiftKey){e.preventDefault();open();}
-    else if((e.key==='Enter'||e.key===' ')&&e.target.matches('.app-item,.page-dot,#faceIdContainer')){
+    else if((e.key==='Enter'||e.key===' ')&&e.target.matches('.app-item,.page-dot,#faceIdContainer,.app-view-back')){
       e.preventDefault();e.stopImmediatePropagation();e.target.click();
     }
   },true);
   function accessible(){
     phone.querySelectorAll('.app-item[data-appid],.page-dot,#faceIdContainer,.app-view-back').forEach(el=>{
-      el.tabIndex=0;el.setAttribute('role','button');
+      const screen=el.closest('.screen,.app-view');
+      el.tabIndex=screen&&!screen.matches('.active,.open')?-1:0;el.setAttribute('role','button');
       const app=el.dataset.appid&&installedApps.concat(storeApps).find(a=>a.id===el.dataset.appid);
       if(app)el.setAttribute('aria-label',app.name);
       if(el.matches('.page-dot')){el.setAttribute('aria-label','Home page '+(Number(el.dataset.page)+1));el.setAttribute('aria-current',el.classList.contains('active')?'page':'false');}
