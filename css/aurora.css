@@ -376,3 +376,5 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 .utility-card [hidden],.utility-card[hidden]{display:none!important}
 
 .kay-id-field{display:flex;align-items:center;background:#14241b;border:1px solid var(--kay-line);border-radius:13px;overflow:hidden}.kay-id-field:focus-within{border-color:var(--kay-acid)}.kay-id-field .account-input{flex:1;min-width:0;width:0;border:0!important;margin:0;background:transparent;box-shadow:none}.kay-id-field>span{padding:0 14px;color:var(--kay-acid);font-size:16px;font-weight:700}.kay-id-hint{font-size:11px;color:#b8c9bf;margin:5px 0 12px}
+
+.account-gate{z-index:10000;overscroll-behavior:contain}.account-gate [hidden]{display:none!important}.kay-id-field .account-input{font-size:16px!important;min-height:48px}.kay-id-field>span{border-left:1px solid var(--kay-line);line-height:1.4;flex-shrink:0}.kay-settings-icon{display:grid;place-items:center;background:#233b30!important;color:var(--kay-acid)!important}.settings-icon svg{width:20px;height:20px}.account-card{max-width:400px;width:100%}.account-secondary[hidden]{display:none!important}
