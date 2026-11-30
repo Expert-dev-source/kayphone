@@ -23,7 +23,7 @@ for(const [name,engine,options] of scenarios){
       if(url.origin==='https://cdn.jsdelivr.net'&&runtimeAssets[url.pathname])return route.fulfill({contentType:'application/javascript',body:await readFile(runtimeAssets[url.pathname])});
       if(url.origin!=='http://127.0.0.1:4173')return route.abort();
       if(url.pathname==='/sw.js')return route.abort();
-      if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={};'});
+      if(url.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={configured:false,requireAccount:false};'});
       return route.continue();
     });
     const page=await context.newPage();page.setDefaultTimeout(12000);
