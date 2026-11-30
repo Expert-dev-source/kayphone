@@ -33,13 +33,18 @@ function openAssistant() {
   if (!view) return;
   view.classList.add('open');
   renderAssistantHistory();
+  if(!document.getElementById('kayCloudAI')){
+    const control=document.createElement('button');control.id='kayCloudAI';control.type='button';control.textContent='Ask cloud AI';
+    const input=document.getElementById('assistantInput');input.parentElement.append(control);
+    control.addEventListener('click',async()=>{const prompt=input.value.trim();if(!prompt)return;if(!Supa.getUser()){addAssistantMessage('assistant','Sign in with Kay ID to use cloud AI.');return;}if(prompt.length>2000){addAssistantMessage('assistant','Use at most 2,000 characters.');return;}if(!confirm('Send this prompt to the cloud AI provider? Do not include confidential information.'))return;const account=Supa.getUser().id;control.disabled=true;input.value='';addAssistantMessage('user',prompt);try{const answer=await Supa.askCloudAI(prompt);if(Supa.getUser()?.id===account)addAssistantMessage('assistant',answer);}catch(e){if(Supa.getUser()?.id===account)addAssistantMessage('assistant',e.message||'Cloud AI unavailable.');}finally{control.disabled=false;}});
+  }
   const input = document.getElementById('assistantInput');
   if (input) setTimeout(function() { input.focus(); }, 180);
   if (!kayAssistantHistory.length) {
     addAssistantMessage('assistant', 'Hi, I’m Kay AI. I can open apps, check your time and weather, control Focus, adjust volume, and help you find your way around KayPhone.');
   }
   const status = document.getElementById('assistantStatus');
-  if (status) status.textContent = ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'On-device assistant · voice ready' : 'On-device assistant · text mode';
+  if (status) status.textContent = ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'Local commands · voice ready' : 'Local commands · text mode';
 }
 
 function closeAssistant() {
