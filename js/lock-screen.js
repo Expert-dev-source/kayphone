@@ -116,11 +116,11 @@ function updateLockNotifications() {
   if (!recent.length) { container.innerHTML = ''; return; }
   container.innerHTML = recent.map(function(n) {
     return '<div style="background:rgba(255,255,255,0.12);backdrop-filter:blur(20px);border-radius:16px;padding:12px 16px;display:flex;gap:10px;align-items:center;border:1px solid rgba(255,255,255,0.08);">' +
-      '<div style="width:32px;height:32px;border-radius:9px;background:' + (n.iconBg||'var(--ios-blue)') + ';display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">' + (n.icon||'🔔') + '</div>' +
+      '<div style="width:32px;height:32px;border-radius:9px;background:' + 'var(--ios-gray4)' + ';display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">' + escapeHtml(n.icon||'') + '</div>' +
       '<div style="flex:1;text-align:left;min-width:0;">' +
-        '<div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);">' + n.app + ' · ' + n.time + '</div>' +
-        '<div style="font-size:14px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + n.title + '</div>' +
-        '<div style="font-size:12px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + n.body + '</div>' +
+        '<div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);">' + escapeHtml(n.app) + ' · ' + escapeHtml(n.time) + '</div>' +
+        '<div style="font-size:14px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(n.title) + '</div>' +
+        '<div style="font-size:12px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(n.body) + '</div>' +
       '</div>' +
     '</div>';
   }).join('');
