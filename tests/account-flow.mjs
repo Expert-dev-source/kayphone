@@ -17,7 +17,7 @@ window.supabase={createClient(){
   async signOut(){window.__kayFixture.signOut();return {error:null};}
  },
  from(){return {select(){return this;},eq(){return this;},order(){return this;},limit(){return this;},then(resolve){resolve({data:[],error:null});},async maybeSingle(){return {data:profile,error:null};},async insert(row){profile=row;return {error:null};}}},
- storage:{from(){return {async list(){return {data:[],error:null};}};}}
+ storage:{from(bucket){return {async list(){return {data:bucket==='files'?[{id:'fixture-file',name:'example.html',metadata:{size:35},created_at:'2026-11-30T00:00:00Z'}]:[],error:null};},async download(){return {data:new Blob(['<script>window.__fileExecuted=true</script>'],{type:'text/html'}),error:null};}};}}
  };
 }};
 `;
@@ -35,6 +35,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.clock.install();
   await page.goto(base);
   await page.locator('#accountSubmit:enabled').waitFor();
   assert.equal(await page.evaluate(()=>Supa.canEnter()),false);
@@ -53,10 +54,16 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#view-notes [data-record-status]').getByText('No saved items yet.').waitFor();
   await page.evaluate(()=>{const input=document.querySelector('#view-notes [name=title]');input.value='Unfinished note';input.dispatchEvent(new Event('input',{bubbles:true}));goHome();openApp('notes');});
   assert.equal(await page.locator('#view-notes [name=title]').inputValue(),'Unfinished note');
-  await page.clock.install();
   await page.evaluate(()=>{goHome();openApp('clock');document.querySelector('[data-minutes]').value='1';document.querySelector('[data-timer-start]').click();goHome();});
   await page.clock.fastForward(61000);
   assert.equal(await page.evaluate(()=>notifications.filter(n=>n.action==='clock'&&n.title==='Timer complete').length),1);
+  await page.evaluate(()=>{goHome();openApp('files');});
+  await page.locator('#view-files [data-file-list]').getByText('example.html',{exact:true}).waitFor();
+  await page.locator('#view-files').getByRole('button',{name:'Preview',exact:true}).click();
+  await page.locator('#view-files [data-preview-body]').getByText('<script>window.__fileExecuted=true</script>',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__fileExecuted??false),false);
+  await page.locator('#view-files [data-file-search]').fill('nonexistent');
+  await page.locator('#view-files').getByText('No matching files.').waitFor();
   await page.evaluate(()=>window.__kayFixture.signOut());
 
   await page.locator('#accountGate.open').waitFor();
