@@ -252,162 +252,48 @@ const KayBrowser=(()=>{
 })();
 Apps.safari={open:KayBrowser.open,close:()=>safeCloseView('safari')};
 
-// ===== MUSIC =====
-Apps.music = {
-  open: function() {
-    const view = getOrCreateView('music', 'Now Playing',
-      '<div style="text-align:center;padding:20px 0;">' +
-        '<div style="width:260px;height:260px;border-radius:12px;margin:0 auto 30px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:80px;box-shadow:0 20px 60px rgba(0,0,0,0.4);position:relative;overflow:hidden;" id="musicArt">🎵' +
-          '<canvas id="realVisualizer" width="260" height="80" style="position:absolute;bottom:0;left:0;"></canvas>' +
-        '</div>' +
-        '<div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;" id="musicTitle">No track selected</div>' +
-        '<div style="font-size:16px;color:var(--ios-text-secondary);margin-bottom:30px;" id="musicArtist">Import audio to start</div>' +
-        '<div style="padding:0 30px;margin-bottom:8px;"><div style="width:100%;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;position:relative;cursor:pointer;" onclick="seekMusic(event)" id="musicProgress"><div style="position:absolute;left:0;top:0;height:100%;width:0%;background:#fff;border-radius:2px;" id="musicBar"></div></div></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:0 30px;font-size:12px;color:var(--ios-text-secondary);margin-bottom:24px;"><span id="musicCurrent">0:00</span><span id="musicDuration">0:00</span></div>' +
-        '<div style="display:flex;justify-content:center;align-items:center;gap:40px;">' +
-          '<span style="font-size:28px;color:#fff;cursor:pointer;" onclick="prevTrack()">⏮</span>' +
-          '<span style="width:64px;height:64px;background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;" id="playBtn" onclick="toggleMusic()">▶</span>' +
-          '<span style="font-size:28px;color:#fff;cursor:pointer;" onclick="nextTrack()">⏭</span>' +
-        '</div>' +
-      '</div>' +
-      '<div style="margin:20px 30px;padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;text-align:center;cursor:pointer;border:2px dashed rgba(255,255,255,0.1);color:#fff;" data-upload="music">' +
-        '<div style="font-size:24px;margin-bottom:8px;">📤</div>' +
-        '<div style="font-size:15px;font-weight:600;">Upload Music</div>' +
-        '<div style="font-size:12px;color:var(--ios-text-secondary);margin-top:4px;">MP3 files from your device</div>' +
-      '</div>' +
-      '<div style="padding:0 30px;margin-top:20px;"><div style="font-size:16px;font-weight:700;margin-bottom:12px;color:#fff;">Playlist</div><div id="musicPlaylist"></div></div>'
-    );
-    setTimeout(() => { view.classList.add('open'); renderPlaylist(); }, 10);
-    State.currentApp = 'music';
-  },
-  close: function() { const v = document.getElementById('view-music'); if(v) v.classList.remove('open'); State.currentApp = null; stopRealVisualizer(); }
-};
-
-let audioPlayer = null;
-function renderPlaylist() {
-  const pl = document.getElementById('musicPlaylist');
-  if (!pl) return;
-  if (!State.musicPlaylist.length) { pl.innerHTML = '<div style="color:var(--ios-text-secondary);text-align:center;padding:10px;">No songs yet. Upload one!</div>'; return; }
-  pl.innerHTML = State.musicPlaylist.map(function(track, i) {
-    return '<div style="display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,0.05);border-radius:10px;margin-bottom:6px;cursor:pointer;color:#fff;" onclick="playTrack(' + i + ')">' +
-      '<div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:16px;">🎵</div>' +
-      '<div style="flex:1;"><div style="font-size:14px;font-weight:600;">' + escapeHtml(track.name) + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + escapeHtml(track.artist) + '</div></div>' +
-      (i === State.musicIndex ? '<span style="color:var(--ios-blue);">▶</span>' : '') +
-    '</div>';
-  }).join('');
-}
-function playTrack(index) {
-  State.musicIndex = index;
-  const track = State.musicPlaylist[index];
-  if (!track) return;
-  if (audioPlayer) { audioPlayer.pause(); audioPlayer = null; }
-  audioPlayer = new Audio(track.url);
-  audioPlayer.play().catch(() => {});
-  State.musicPlaying = true;
-  document.getElementById('musicTitle').textContent = track.name;
-  document.getElementById('musicArtist').textContent = track.artist;
-  document.getElementById('playBtn').textContent = '⏸';
-  showToast('🎵', 'Now playing: ' + track.name);
-  showIsland('music', {title:track.name, artist:track.artist});
-  renderPlaylist();
-  startRealVisualizer();
-  updateRealProgress();
-}
-function toggleMusic() {
-  if(!audioPlayer&&!State.musicPlaylist.length){showToast('♫','Import an audio file first.');return;}
-  haptic('medium');
-  State.musicPlaying = !State.musicPlaying;
-  const btn = document.getElementById('playBtn');
-  if (btn) btn.textContent = State.musicPlaying ? '⏸' : '▶';
-  if (State.musicPlaying) {
-    if (audioPlayer) audioPlayer.play().catch(() => {});
-    else if (State.musicPlaylist.length) playTrack(State.musicIndex);
-    showIsland('music', {title:document.getElementById('musicTitle').textContent, artist:document.getElementById('musicArtist').textContent});
-    startRealVisualizer();
-    updateRealProgress();
-  } else {
-    if (audioPlayer) audioPlayer.pause();
-    showIsland('default');
-    stopRealVisualizer();
-  }
-}
-function prevTrack() { if (State.musicIndex > 0) playTrack(State.musicIndex - 1); else showToast('⏮', 'First track'); }
-function nextTrack() { if (State.musicIndex < State.musicPlaylist.length - 1) playTrack(State.musicIndex + 1); else showToast('⏭', 'Last track'); }
-function seekMusic(e) {
-  const rect = e.currentTarget.getBoundingClientRect();
-  const pct = (e.clientX - rect.left) / rect.width;
-  document.getElementById('musicBar').style.width = (pct * 100) + '%';
-  if (audioPlayer && audioPlayer.duration) audioPlayer.currentTime = pct * audioPlayer.duration;
-}
-function updateRealProgress() {
-  if (!audioPlayer || !State.musicPlaying) return;
-  const bar = document.getElementById('musicBar');
-  const cur = document.getElementById('musicCurrent');
-  const dur = document.getElementById('musicDuration');
-  if (bar && audioPlayer.duration) bar.style.width = ((audioPlayer.currentTime / audioPlayer.duration) * 100) + '%';
-  if (cur && audioPlayer.currentTime) {
-    const m = Math.floor(audioPlayer.currentTime / 60), s = Math.floor(audioPlayer.currentTime % 60);
-    cur.textContent = m + ':' + String(s).padStart(2, '0');
-  }
-  if (dur && audioPlayer.duration) {
-    const m = Math.floor(audioPlayer.duration / 60), s = Math.floor(audioPlayer.duration % 60);
-    dur.textContent = m + ':' + String(s).padStart(2, '0');
-  }
-  requestAnimationFrame(updateRealProgress);
-}
-let visualizerInterval = null;
-function startRealVisualizer() {
-  if (!audioPlayer) return;
-  stopRealVisualizer();
-  try {
-    if (!State.audioContext) State.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    if (!State.audioAnalyser) { State.audioAnalyser = State.audioContext.createAnalyser(); State.audioAnalyser.fftSize = 64; }
-    if (State.audioSource) State.audioSource.disconnect();
-    State.audioSource = State.audioContext.createMediaElementSource(audioPlayer);
-    State.audioSource.connect(State.audioAnalyser);
-    State.audioAnalyser.connect(State.audioContext.destination);
-  } catch(e) {}
-  const canvas = document.getElementById('realVisualizer');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const bufferLength = State.audioAnalyser ? State.audioAnalyser.frequencyBinCount : 16;
-  const dataArray = new Uint8Array(bufferLength);
-  visualizerInterval = setInterval(() => {
-    if (!State.musicPlaying) { stopRealVisualizer(); return; }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (State.audioAnalyser) {
-      State.audioAnalyser.getByteFrequencyData(dataArray);
-      const barWidth = canvas.width / bufferLength;
-      for (let i = 0; i < bufferLength; i++) {
-        const barHeight = (dataArray[i] / 255) * canvas.height;
-        ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + (dataArray[i] / 255) * 0.7) + ')';
-        ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - 1, barHeight);
-      }
-    } else {
-      const barWidth = canvas.width / 16;
-      for (let i = 0; i < 16; i++) {
-        const h = Math.random() * canvas.height * 0.8;
-        ctx.fillStyle = 'rgba(255,255,255,0.4)';
-        ctx.fillRect(i * barWidth, canvas.height - h, barWidth - 1, h);
-      }
-    }
-  }, 50);
-}
-function stopRealVisualizer() {
-  if (visualizerInterval) { clearInterval(visualizerInterval); visualizerInterval = null; }
-  const canvas = document.getElementById('realVisualizer');
-  if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); }
-}
-function handleMusicUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  const name = file.name.replace(/\.[^/.]+$/, '');
-  State.musicPlaylist.push({name, artist:'Local File', url});
-  if (State.musicPlaylist.length === 1) playTrack(0);
-  else renderPlaylist();
-  showToast('🎵', 'Added: ' + name);
-}
+// ===== KAY MUSIC =====
+// Audio files stay on this device. Library access is scoped to the active Kay account.
+const KayMusic=(()=>{
+ const scope=()=>Supa.canEnter()?(Supa.getUser()?.id||'local'):null;
+ const maxFile=25*1024*1024,maxTotal=100*1024*1024;
+ const dbName='KayMusicLibrary';
+ let owner=null,tracks=[],selected=null,url=null,revision=0,loading=null,importing=false;
+ const audio=new Audio();audio.preload='metadata';
+ const valid=f=>f&&f.size>0&&f.size<=maxFile&&(/\.(mp3|wav|m4a|aac|ogg|opus|flac|webm)$/i.test(f.name))&&(!f.type||f.type.startsWith('audio/')||f.type==='application/octet-stream'||f.type==='video/webm');
+ function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>{const store=r.result.createObjectStore('tracks',{keyPath:'id'});store.createIndex('owner','owner');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+ async function tx(mode,fn){const d=await db();try{return await new Promise((resolve,reject)=>{const t=d.transaction('tracks',mode);const result=fn(t.objectStore('tracks'));t.oncomplete=()=>resolve(result?.result);t.onabort=t.onerror=()=>reject(t.error||Error('Library storage unavailable.'));});}finally{d.close();}}
+ function reset(){revision++;audio.pause();audio.removeAttribute('src');audio.load();if(url)URL.revokeObjectURL(url);url=null;tracks=[];selected=null;loading=null;owner=null;State.musicPlaying=false;}
+ function current(){const next=scope();if(next!==owner){reset();owner=next;}return owner;}
+ async function load(){const account=current();if(!account)return [];if(loading)return loading;const token=revision;const pending=tx('readonly',s=>s.index('owner').getAll(account)).then(rows=>{if(token!==revision||scope()!==account)return [];tracks=rows.filter(r=>r.blob instanceof Blob).sort((a,b)=>b.added-a.added);render();return tracks;});loading=pending;try{return await pending;}finally{if(loading===pending)loading=null;}}
+ const format=n=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';
+ function status(message){const n=document.querySelector('#view-music [data-music-status]');if(n)n.textContent=message;}
+ function render(){
+  const view=document.getElementById('view-music');if(!view||!current())return;
+  const title=view.querySelector('[data-music-title]'),list=view.querySelector('[data-music-list]'),track=tracks.find(t=>t.id===selected);
+  title.textContent=track?.name||'Choose a track';view.querySelector('[data-music-toggle]').textContent=audio.paused?'Play':'Pause';view.querySelector('[data-music-toggle]').disabled=!tracks.length;
+  const q=view.querySelector('[data-music-search]').value.toLowerCase();list.replaceChildren();
+  const filtered=tracks.filter(t=>t.name.toLowerCase().includes(q));for(const t of filtered){const row=document.createElement('div');row.className='kay-record utility-card';const b=document.createElement('b');b.textContent=t.name;const meta=document.createElement('small');meta.textContent=(t.blob.size/1048576).toFixed(2)+' MB · saved on this device';const actions=document.createElement('div');actions.className='kay-cloud-actions';const play=document.createElement('button');play.textContent=t.id===selected&&!audio.paused?'Pause':'Play';play.onclick=()=>t.id===selected&&!audio.paused?audio.pause():playId(t.id);const del=document.createElement('button');del.textContent='Remove';del.onclick=async()=>{if(!confirm('Remove this track from this device?'))return;const account=current(),token=revision;try{if(t.owner!==account)return;await tx('readwrite',s=>s.delete(t.id));if(token!==revision)return;if(t.id===selected){audio.pause();audio.removeAttribute('src');audio.load();if(url)URL.revokeObjectURL(url);url=null;selected=null;}await load();}catch{status('Could not remove track.');}};actions.append(play,del);row.append(b,meta,actions);list.append(row);}
+  if(!filtered.length)list.textContent=q?'No matching tracks.':'No audio imported yet.';
+  progress();
+ }
+ function progress(){const v=document.getElementById('view-music');if(!v)return;const seek=v.querySelector('[data-music-seek]');seek.max=Number.isFinite(audio.duration)?audio.duration:0;seek.value=audio.currentTime||0;v.querySelector('[data-music-time]').textContent=format(audio.currentTime)+' / '+format(audio.duration);}
+ async function playId(id){if(!current())return;const track=tracks.find(t=>t.id===id);if(!track)return;const token=revision;if(selected!==id){audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(track.blob);selected=id;audio.src=url;}try{await audio.play();if(token!==revision)return;status('Playing from this device.');}catch{if(token===revision)status('Playback unavailable. Try a supported audio format.');}render();}
+ function move(delta){const i=tracks.findIndex(t=>t.id===selected);const t=tracks[i+delta];if(t)playId(t.id);}
+ function toggle(){if(!current())return;if(!audio.paused)audio.pause();else if(selected)playId(selected);else if(tracks[0])playId(tracks[0].id);}
+ async function importFiles(files){const account=current(),token=revision;if(!account||importing)return;importing=true;try{await load();let bytes=tracks.reduce((n,t)=>n+t.blob.size,0),count=tracks.length,added=0,skipped=0;for(const f of Array.from(files).slice(0,100)){if(token!==revision||scope()!==account)return;if(!valid(f)||bytes+f.size>maxTotal||count>=100){skipped++;continue;}const row={id:crypto.randomUUID(),owner:account,name:f.name.slice(0,180),blob:f,added:Date.now()};await tx('readwrite',s=>s.put(row));bytes+=f.size;count++;added++;}if(token===revision){await load();status(added+' imported'+(skipped?' · '+skipped+' skipped (type or storage limit)':'')+'.');}}catch{status('Could not save audio. Browser storage may be full.');}finally{importing=false;}}
+ for(const event of ['play','pause','ended','error'])audio.addEventListener(event,()=>{State.musicPlaying=!audio.paused&&!audio.ended;if(event==='ended')move(1);if(event==='error'&&selected)status('This audio cannot be played by your browser.');render();});
+ for(const event of ['timeupdate','loadedmetadata','durationchange'])audio.addEventListener(event,progress);
+ function open(){if(!current())return;const view=appViewOpen('music','Kay Music','<div class="utility-shell kay-music"><header class="utility-card kay-music-hero"><small>LOCAL / AUDIO</small><div class="kay-music-art" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="30"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="5"/><path d="M77 13 58 44"/></svg></div><h2 data-music-title>Choose a track</h2><input data-music-seek type="range" min="0" max="0" value="0" step=".1" aria-label="Playback position"><span data-music-time>0:00 / 0:00</span><div class="kay-cloud-actions"><button data-music-prev>Previous</button><button data-music-toggle>Play</button><button data-music-next>Next</button></div><label class="kay-field"><span>Volume</span><input data-music-volume type="range" min="0" max="1" value="1" step=".05"></label></header><section class="utility-card"><label class="kay-field"><span>Import audio files</span><input data-music-import type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm" multiple></label><span>25 MB per track · 100 MB library · stored locally, not synced to the cloud.</span><p role="status" data-music-status>Loading library…</p></section><label class="kay-field"><span>Find music</span><input type="search" data-music-search placeholder="Search tracks"></label><div class="utility-list" data-music-list></div></div>');
+ const $=q=>view.querySelector(q);$('[data-music-toggle]').onclick=toggle;$('[data-music-prev]').onclick=()=>move(-1);$('[data-music-next]').onclick=()=>move(1);$('[data-music-search]').oninput=render;$('[data-music-seek]').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value);};$('[data-music-volume]').value=audio.volume;$('[data-music-volume]').oninput=e=>audio.volume=Number(e.target.value);$('[data-music-import]').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';importFiles(files);};render();load().then(()=>{if(view.isConnected)status('Library ready.');}).catch(()=>status('Local audio library unavailable.'));return view;}
+ function erase(){reset();return new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(dbName);req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Close other KayPhone tabs to erase music.'));});}
+ return {open,toggle,move,importFiles,reset,erase};
+})();
+Apps.music={open:KayMusic.open,close:()=>safeCloseView('music')};
+function handleMusicUpload(e){const files=Array.from(e.target.files||[]);e.target.value='';KayMusic.importFiles(files);}
+function toggleMusic(){KayMusic.toggle();}
+function prevTrack(){KayMusic.move(-1);}
+function nextTrack(){KayMusic.move(1);}
 
 // ===== PHOTOS =====
 // Real gallery backed by Supabase Storage — every shot from Camera
