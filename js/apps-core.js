@@ -81,7 +81,7 @@ Apps.messages = {
     State.currentApp = 'messages';
     renderMessages();
     const nameEl = document.getElementById('msgDisplayName');
-    if (nameEl && Supa.isConfigured) nameEl.textContent = await Supa.getDisplayName();
+    if (nameEl) nameEl.textContent = Supa.isConfigured ? await Supa.getDisplayName() : 'Local mode';
   },
   close: function() {
     const v = document.getElementById('view-messages');
@@ -97,7 +97,7 @@ async function renderMessages() {
     list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">' +
       '<div style="font-size:40px;margin-bottom:10px;">💬</div>' +
       '<div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:6px;">Messages needs Supabase</div>' +
-      '<div style="font-size:13px;">Add your project URL and anon key to js/config.js to enable live chat.</div>' +
+      '<div style="font-size:13px;">Connect Kay ID to use live rooms.</div>' +
     '</div>';
     return;
   }
@@ -240,10 +240,10 @@ Apps.music = {
         '<div style="width:260px;height:260px;border-radius:12px;margin:0 auto 30px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:80px;box-shadow:0 20px 60px rgba(0,0,0,0.4);position:relative;overflow:hidden;" id="musicArt">🎵' +
           '<canvas id="realVisualizer" width="260" height="80" style="position:absolute;bottom:0;left:0;"></canvas>' +
         '</div>' +
-        '<div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;" id="musicTitle">Midnight City</div>' +
-        '<div style="font-size:16px;color:var(--ios-text-secondary);margin-bottom:30px;" id="musicArtist">M83</div>' +
+        '<div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;" id="musicTitle">No track selected</div>' +
+        '<div style="font-size:16px;color:var(--ios-text-secondary);margin-bottom:30px;" id="musicArtist">Import audio to start</div>' +
         '<div style="padding:0 30px;margin-bottom:8px;"><div style="width:100%;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;position:relative;cursor:pointer;" onclick="seekMusic(event)" id="musicProgress"><div style="position:absolute;left:0;top:0;height:100%;width:0%;background:#fff;border-radius:2px;" id="musicBar"></div></div></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:0 30px;font-size:12px;color:var(--ios-text-secondary);margin-bottom:24px;"><span id="musicCurrent">0:00</span><span id="musicDuration">3:45</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:0 30px;font-size:12px;color:var(--ios-text-secondary);margin-bottom:24px;"><span id="musicCurrent">0:00</span><span id="musicDuration">0:00</span></div>' +
         '<div style="display:flex;justify-content:center;align-items:center;gap:40px;">' +
           '<span style="font-size:28px;color:#fff;cursor:pointer;" onclick="prevTrack()">⏮</span>' +
           '<span style="width:64px;height:64px;background:#fff;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;" id="playBtn" onclick="toggleMusic()">▶</span>' +
@@ -271,7 +271,7 @@ function renderPlaylist() {
   pl.innerHTML = State.musicPlaylist.map(function(track, i) {
     return '<div style="display:flex;align-items:center;gap:12px;padding:10px;background:rgba(255,255,255,0.05);border-radius:10px;margin-bottom:6px;cursor:pointer;color:#fff;" onclick="playTrack(' + i + ')">' +
       '<div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:16px;">🎵</div>' +
-      '<div style="flex:1;"><div style="font-size:14px;font-weight:600;">' + track.name + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + track.artist + '</div></div>' +
+      '<div style="flex:1;"><div style="font-size:14px;font-weight:600;">' + escapeHtml(track.name) + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + escapeHtml(track.artist) + '</div></div>' +
       (i === State.musicIndex ? '<span style="color:var(--ios-blue);">▶</span>' : '') +
     '</div>';
   }).join('');
@@ -294,6 +294,7 @@ function playTrack(index) {
   updateRealProgress();
 }
 function toggleMusic() {
+  if(!audioPlayer&&!State.musicPlaylist.length){showToast('♫','Import an audio file first.');return;}
   haptic('medium');
   State.musicPlaying = !State.musicPlaying;
   const btn = document.getElementById('playBtn');
@@ -415,7 +416,7 @@ async function renderGallery() {
   const countEl = document.getElementById('galleryCount');
   if (!grid) return;
   if (!Supa.isConfigured) {
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ios-text-secondary);"><div style="font-size:48px;margin-bottom:12px;">🖼️</div><div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Photos needs Supabase</div><div style="font-size:13px;">Add your project URL and anon key to js/config.js.</div></div>';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ios-text-secondary);"><div style="font-size:48px;margin-bottom:12px;">🖼️</div><div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Photos needs Supabase</div><div style="font-size:13px;">Connect Kay ID to access your cloud photos.</div></div>';
     if (countEl) countEl.textContent = '';
     return;
   }
