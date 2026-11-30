@@ -57,34 +57,15 @@ function selectStoreCategory(category) {
 
 
 // ===== STOCKS =====
-Apps.stocks = {
-  open: function() {
-    const stocks = [
-      {symbol:'AAPL',name:'Apple Inc.',price:189.52,change:+1.24,up:true},
-      {symbol:'GOOGL',name:'Alphabet Inc.',price:142.18,change:-0.86,up:false},
-      {symbol:'MSFT',name:'Microsoft',price:378.91,change:+2.15,up:true},
-      {symbol:'TSLA',name:'Tesla Inc.',price:238.45,change:-3.21,up:false},
-      {symbol:'NVDA',name:'NVIDIA Corp',price:495.22,change:+5.67,up:true}
-    ];
-    const old = document.getElementById('view-stocks');
-    if (old) old.remove();
-    const view = getOrCreateView('stocks', 'Stocks',
-      '<div style="padding:0 16px;">' +
-        '<div style="font-size:32px;font-weight:700;margin-bottom:16px;color:#fff;">Stocks</div>' +
-        stocks.map(s =>
-          '<div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--ios-border);color:#fff;">' +
-            '<div style="width:60px;"><div style="font-size:18px;font-weight:700;">' + s.symbol + '</div><div style="font-size:14px;color:var(--ios-text-secondary);">' + s.name + '</div></div>' +
-            '<div style="width:80px;height:40px;margin:0 10px;"><svg width="80" height="40" style="opacity:0.6;"><polyline points="' + (s.up ? '10,30 30,20 50,15 70,8' : '10,10 30,18 50,22 70,30') + '" fill="none" stroke="' + (s.up ? 'var(--ios-green)' : 'var(--ios-red)') + '" stroke-width="2"/></svg></div>' +
-            '<div style="flex:1;text-align:right;font-size:16px;font-weight:600;">$' + s.price + '</div>' +
-            '<div style="width:60px;text-align:right;font-size:13px;font-weight:600;color:' + (s.change > 0 ? 'var(--ios-green)' : 'var(--ios-red)') + ';">' + (s.change > 0 ? '+' : '') + s.change + '%</div>' +
-          '</div>'
-        ).join('') +
-      '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'stocks';
-  },
-  close: function() { const v = document.getElementById('view-stocks'); if(v) v.classList.remove('open'); State.currentApp = null; }
+Apps.stocks={
+ open:function(){
+  const key='kay_watchlist_v1_'+(Supa.getUser()?.id||'guest');
+  let symbols=localList(key).filter(x=>typeof x==='string'&&/^[A-Z0-9.-]{1,12}$/.test(x));
+  const view=appViewOpen('stocks','Stocks','<div class="utility-shell kay-cloud-shell"><header class="utility-card kay-cloud-hero"><small>MARKET WATCH</small><h2>Your watchlist</h2><span>Track symbols and open their market quotes. Live prices are not supplied inside KayPhone.</span></header><form class="utility-card"><label class="kay-field"><span>Stock symbol</span><input name="symbol" maxlength="12" placeholder="e.g. AAPL" autocomplete="off" required></label><button>Add symbol</button></form><div class="utility-list" data-watchlist></div><div class="utility-note" role="status" data-watch-status></div></div>');
+  const list=view.querySelector('[data-watchlist]'),status=view.querySelector('[data-watch-status]'),form=view.querySelector('form');
+  function render(){list.replaceChildren();for(const symbol of symbols){const card=document.createElement('article');card.className='utility-card';const title=document.createElement('b');title.textContent=symbol;const a=document.createElement('a');a.href='https://finance.yahoo.com/quote/'+encodeURIComponent(symbol)+'/';a.target='_blank';a.rel='noopener noreferrer';a.textContent='View market quote ↗';a.className='kay-market-link';const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{symbols=symbols.filter(x=>x!==symbol);saveLocalList(key,symbols);render();};card.append(title,a,remove);list.append(card);}status.textContent=symbols.length?symbols.length+' saved symbols · no live feed connected':'Add a symbol to build your watchlist.';}
+  form.onsubmit=e=>{e.preventDefault();const value=form.elements.symbol.value.trim().toUpperCase();if(!/^[A-Z0-9.-]{1,12}$/.test(value)){status.textContent='Enter a valid market symbol.';return;}if(!symbols.includes(value)&&symbols.length<50){symbols.push(value);saveLocalList(key,symbols);}form.reset();render();};render();return view;
+ },close:()=>safeCloseView('stocks')
 };
 
 // ===== KAY ARCADE =====
