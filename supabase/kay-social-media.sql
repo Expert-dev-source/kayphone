@@ -33,4 +33,10 @@ create policy kay_social_attachment_guard on public.social_posts as restrictive 
 -- Existing text-only posts remain readable; media pointers cannot be changed by a normal client.
 revoke update on public.social_posts from authenticated;
 grant update(content) on public.social_posts to authenticated;
+drop policy if exists kay_social_media_delete_guard on storage.objects;
+create policy kay_social_media_delete_guard on storage.objects as restrictive for delete to public
+using (bucket_id<>'kay-social-media' or ((storage.foldername(name))[1]=(select auth.uid())::text and coalesce((select auth.jwt()->>'is_anonymous'),'false')='false'));
+drop policy if exists kay_social_media_update_guard on storage.objects;
+create policy kay_social_media_update_guard on storage.objects as restrictive for update to public
+using (bucket_id<>'kay-social-media') with check (bucket_id<>'kay-social-media');
 commit;
