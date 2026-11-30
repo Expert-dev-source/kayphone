@@ -147,3 +147,10 @@ body[data-kay-motion="off"] .wallpaper::before { transform:none!important; }
  body[data-kay-workspace=wide] .cc-panel,body[data-kay-workspace=wide] .nc-panel{width:min(420px,100%);left:auto}
  body[data-kay-workspace=wide] .spotlight{padding-left:calc((100% - 550px)/2);padding-right:calc((100% - 550px)/2)}
 }
+
+/* Inactive overlay descendants must never capture input. */
+.camera-view:not(.open),.camera-view:not(.open) * { visibility:hidden; pointer-events:none!important; }
+.camera-view.open { visibility:visible; }
+.camera-view.open .camera-close { top:calc(var(--kay-top) + 44px); min-width:44px; min-height:44px; display:grid; place-items:center; }
+.app-view:not(.open) { visibility:hidden; }
+.app-view.open { visibility:visible; }
