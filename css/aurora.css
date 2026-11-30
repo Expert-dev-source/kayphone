@@ -353,3 +353,21 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 .kay-record-heading label{flex-shrink:0;font-size:12px;color:#c3d6c9}
 .kay-record-heading input[type=checkbox]{width:20px;height:20px;min-height:0;vertical-align:middle;accent-color:var(--kay-acid)}
 .kay-record-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.kay-web-launch{display:flex;align-items:center;justify-content:center;min-height:48px;padding:12px;background:var(--kay-acid);color:#14241a;border-radius:14px;text-decoration:none;font-weight:750}
+.kay-thread{display:flex;flex-direction:column;gap:8px;max-height:42dvh;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+.kay-chat-bubble{align-self:flex-start;max-width:88%;padding:11px 13px;background:#294439;border-radius:15px 15px 15px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.kay-chat-bubble.mine{align-self:flex-end;background:var(--kay-acid);color:#14241a;border-radius:15px 15px 4px 15px}
+.kay-chat-bubble small{display:block;margin-top:7px;font-size:10px;opacity:.75}
+.kay-inbox-row{min-height:52px;padding:12px;text-align:left;border-radius:14px;border:1px solid var(--kay-line);background:#21382d;color:#eaf4ea}
+[data-thread][hidden]{display:none}
+[data-send-message]{display:grid;gap:8px}
+[data-send-message] textarea{min-height:65px}
+.kay-social-asset{display:block;width:100%;max-height:55dvh;object-fit:contain;background:#0c1713;border-radius:16px;margin:10px 0}
+.kay-media-picker{margin:12px 0;color:#d9e7dc}
+.kay-media-picker input{width:100%;color:#eaf4ea}
+.kay-clock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
+.kay-clock-grid>div{padding:12px;border-radius:12px;background:#14241a;color:#eaf4ea}
+.kay-clock-grid strong{display:block;font-size:20px;margin-top:5px}
+.kay-clock-grid small{font-size:11px;color:#b9ccbf}
+.kay-timer-display{font:500 clamp(28px,10vw,50px)/1.15 ui-monospace,monospace;color:var(--kay-acid)}
