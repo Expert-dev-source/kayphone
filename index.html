@@ -417,12 +417,12 @@
         <div class="account-subheading" id="accountSubheading">Use your Kay identity on this device and across KayPhone apps.</div>
         <form id="accountForm" autocomplete="on">
           <label class="account-label" for="kayIdInput">Kay ID</label>
-          <input class="account-input" id="kayIdInput" name="username" type="text" placeholder="yourname.kay" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <div class="kay-id-field"><input class="account-input" id="kayIdInput" name="username" type="text" placeholder="yourname" autocomplete="username" maxlength="28" aria-describedby="kayIdHint" autocapitalize="none" autocorrect="off" spellcheck="false" required><span aria-hidden="true">.kay</span></div><p id="kayIdHint" class="kay-id-hint">3–24 characters. .kay is added automatically.</p>
           <label class="account-label" for="kayPasswordInput">Password</label>
           <input class="account-input" id="kayPasswordInput" name="password" type="password" placeholder="At least 8 characters" minlength="8" required>
           <div id="accountCreateFields" hidden>
             <label class="account-label" for="kayRecoveryInput">Recovery email <span>(optional)</span></label>
-            <input class="account-input" id="kayRecoveryInput" name="recoveryEmail" type="email" placeholder="Only for future recovery">
+            <input class="account-input" id="kayRecoveryInput" name="recoveryEmail" type="email" placeholder="Optional contact email (not verified)">
           </div>
           <div class="account-error" id="accountError" role="alert"></div>
           <button class="account-primary" id="accountSubmit" type="submit">Sign In</button>
