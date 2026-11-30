@@ -16,7 +16,7 @@ Apps.phone = {
         '<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;background:var(--ios-green);" onclick="callNumber()">📞</div>' +
         '<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;background:rgba(255,255,255,0.1);color:#fff;" onclick="dialerClear()">✕</div>' +
       '</div>' +
-      '<div style="padding:20px;"><div style="font-size:16px;font-weight:700;margin-bottom:12px;color:#fff;">Recent</div><div id="recentCalls"></div></div>'
+      '<div style="padding:20px;"><div style="font-size:16px;font-weight:700;margin-bottom:12px;color:#fff;">Dialer history</div><div id="recentCalls"></div></div>'
     );
     setTimeout(() => view.classList.add('open'), 10);
     State.currentApp = 'phone';
@@ -34,9 +34,11 @@ function dialerClear() { State.dialerNumber = ''; document.getElementById('diale
 function callNumber() {
   if (!State.dialerNumber) return;
   haptic('success');
-  showToast('📞', 'Calling ' + State.dialerNumber + '...');
+  if(!/^[+0-9*#]{1,32}$/.test(State.dialerNumber))return;
+  showToast('📞', 'Opening your device dialer');
+  const link=document.createElement('a');link.href='tel:'+State.dialerNumber.replace(/#/g,'%23');link.click();
   const recents = JSON.parse(localStorage.getItem('kayv3_recents') || '[]');
-  recents.unshift({number:State.dialerNumber, time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), type:'outgoing'});
+  recents.unshift({number:State.dialerNumber, time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), type:'dialer handoff'});
   localStorage.setItem('kayv3_recents', JSON.stringify(recents.slice(0, 20)));
   renderRecentCalls();
 }
@@ -44,7 +46,7 @@ function renderRecentCalls() {
   const el = document.getElementById('recentCalls');
   if (!el) return;
   const recents = JSON.parse(localStorage.getItem('kayv3_recents') || '[]');
-  if (!recents.length) { el.innerHTML = '<div style="color:var(--ios-text-secondary);padding:20px;text-align:center;">No recent calls</div>'; return; }
+  if (!recents.length) { el.innerHTML = '<div style="color:var(--ios-text-secondary);padding:20px;text-align:center;">No dialer history</div>'; return; }
   // FIX: build call button onclick safely
   el.innerHTML = recents.map(function(r) {
     return '<div style="display:flex;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);color:#fff;">' +
@@ -74,7 +76,7 @@ Apps.messages = {
         '</div>' +
         '<div style="margin-top:8px;font-size:12px;color:var(--ios-text-secondary);">Chatting as <span id="msgDisplayName">...</span> · <span id="msgChangeName" style="color:var(--ios-blue);cursor:pointer;">change</span></div>' +
       '</div>' +
-      '<div style="padding:0 16px 8px;font-size:13px;font-weight:600;color:var(--ios-text-secondary);">Active rooms</div>' +
+      '<div style="padding:0 16px 8px;font-size:13px;font-weight:600;color:var(--ios-text-secondary);">Shared rooms · visible to all signed-in members</div>' +
       '<div id="msgList" style="display:flex;flex-direction:column;gap:2px;"></div>'
     );
     setTimeout(() => view.classList.add('open'), 10);
@@ -103,7 +105,7 @@ async function renderMessages() {
   }
   const rooms = await Supa.messages.listConversations();
   if (!rooms.length) {
-    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">No rooms yet — join one above to create it.</div>';
+    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">No shared rooms yet — join one above to create it. Do not share private information.</div>';
     return;
   }
   list.innerHTML = rooms.map(function(r) {
