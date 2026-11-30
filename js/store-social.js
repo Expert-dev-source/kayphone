@@ -147,19 +147,19 @@ function liveSocialAuthor(post){const p=post.profiles||{};return escapeHtml(p.ka
 function liveSocialTime(value){try{return new Intl.DateTimeFormat([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(value));}catch(e){return 'Recently';}}
 function liveSocialEmpty(meta, text){return '<div class="social-empty"><div style="font-size:34px;">'+meta.icon+'</div><b>'+text+'</b><span>Connect Supabase and sign in with Kay ID to make this feed live.</span></div>';}
 async function loadLiveSocial(meta){
-  const list=document.getElementById('liveSocialList_'+meta.network); if(!list)return;
-  if(!Supa.isConfigured||!Supa.getUser()){list.innerHTML=liveSocialEmpty(meta,'Kay Social is ready');return;}
+  if(!meta)return;const list=document.getElementById('liveSocialList_'+meta.network); if(!list)return;
+  if(!Supa.isConfigured||!Supa.getUser()){list.innerHTML=liveSocialEmpty(meta,'Sign in to use Kay Social');return;}
   list.innerHTML='<div class="social-loading">Loading live posts…</div>';
   const result=await Supa.social.listPosts(meta.network,40);
-  if(result.error){list.innerHTML=liveSocialEmpty(meta,'Could not load this feed');return;}
+  if(result.error){list.innerHTML='<div class="social-empty"><b>Could not load this feed</b><span>'+escapeHtml(result.error.message||'Please try again later.')+'</span></div>';return;}
   const posts=result.data||[];
-  if(!posts.length){list.innerHTML=liveSocialEmpty(meta,'Be the first to post');return;}
+  if(!posts.length){list.innerHTML='<div class="social-empty"><b>Be the first to post</b><span>Start a conversation with your Kay community.</span></div>';return;}
   const counts=await Supa.social.getLikeCounts(posts.map(p=>p.id)); const likes={};(counts.data||[]).forEach(l=>{likes[l.post_id]=(likes[l.post_id]||0)+1;});
   list.innerHTML=posts.map(p=>'<article class="social-post" data-social-post="'+p.id+'"><div class="social-post-head"><div class="social-avatar" style="background:'+meta.accent+'">'+meta.icon+'</div><div><b>'+liveSocialAuthor(p)+'</b><small>'+liveSocialTime(p.created_at)+'</small></div></div><div class="social-post-copy">'+escapeHtml(p.content)+'</div>'+(p.media_url?'<a class="social-post-media" href="'+escapeHtml(p.media_url)+'" target="_blank" rel="noopener">Open attached media</a>':'')+'<div class="social-post-actions"><button data-social-like="'+p.id+'">♡ '+(likes[p.id]||0)+'</button><button data-social-comments="'+p.id+'">💬 Comments</button><button data-social-follow="'+p.author_id+'">＋ Follow</button><button data-social-share="'+p.id+'">↗ Share</button></div><div class="social-comment-box" id="socialComments_'+p.id+'"></div></article>').join('');
 }
 function openLiveSocialApp(id){
   const meta=LIVE_SOCIAL_META[id]; const old=document.getElementById('view-'+id);if(old)old.remove();
-  const view=getOrCreateView(id,meta.title,'<div class="live-social-shell"><div class="live-social-brand" style="background:'+meta.accent+'"><div><span>'+meta.icon+' KAY SOCIAL</span><h2>'+meta.title+'</h2><p>Real posts from your Kay community.</p></div></div><form class="social-composer" data-social-compose="'+meta.network+'"><textarea maxlength="2000" placeholder="'+meta.prompt+'" required></textarea><div><small>Signed in with Kay ID</small><button type="submit">Post</button></div></form><div class="social-feed-label">LATEST FROM KAY MEMBERS</div><div id="liveSocialList_'+meta.network+'"></div></div>');
+  const view=getOrCreateView(id,meta.title,'<div class="live-social-shell"><div class="live-social-brand" style="background:'+meta.accent+'"><div><span>'+meta.icon+' KAY SOCIAL</span><h2>'+meta.title+'</h2><p>Real posts from your Kay community.</p></div></div><form class="social-composer" data-social-compose="'+meta.network+'"><textarea maxlength="2000" placeholder="'+meta.prompt+'" required></textarea><div><small>'+(Supa.getUser()?'Signed in with Kay ID':'Sign in to post')+'</small><button type="submit" '+(!Supa.getUser()?'disabled':'')+'>Post</button></div></form><div class="social-feed-label">LATEST FROM KAY MEMBERS</div><div id="liveSocialList_'+meta.network+'"></div></div>');
   setTimeout(()=>view.classList.add('open'),10);State.currentApp=id;loadLiveSocial(meta);
 }
 Apps.kaybook={open:()=>openLiveSocialApp('kaybook'),close:()=>{const v=document.getElementById('view-kaybook');if(v)v.classList.remove('open');State.currentApp=null;}};
@@ -173,176 +173,9 @@ document.addEventListener('submit',async function(e){
 });
 document.addEventListener('click',async function(e){const like=e.target.closest('[data-social-like]');if(like){const r=await Supa.social.toggleLike(like.dataset.socialLike);if(r.error)showToast('⚠️',r.error.message);else loadLiveSocial(LIVE_SOCIAL_META[State.currentApp]);return;}const follow=e.target.closest('[data-social-follow]');if(follow){const r=await Supa.social.toggleFollow(follow.dataset.socialFollow);if(r.error)showToast('⚠️',r.error.message);else{follow.textContent='✓ Following';showToast('👤','Following Kay member');}return;}const share=e.target.closest('[data-social-share]');if(share){try{await navigator.clipboard.writeText(location.href+'#post-'+share.dataset.socialShare);showToast('↗','Post link copied');}catch(err){showToast('↗','Share link ready');}return;}const comments=e.target.closest('[data-social-comments]');if(comments){const box=document.getElementById('socialComments_'+comments.dataset.socialComments);if(!box)return;box.innerHTML='<div class="social-comment-loading">Loading comments…</div>';const r=await Supa.social.listComments(comments.dataset.socialComments);if(r.error){box.innerHTML='<small>'+escapeHtml(r.error.message)+'</small>';return;}box.innerHTML=(r.data||[]).map(c=>'<div><b>'+liveSocialAuthor(c)+'</b> '+escapeHtml(c.body)+'</div>').join('')+'<form class="social-comment-form" data-comment-post="'+comments.dataset.socialComments+'"><input maxlength="500" placeholder="Add a comment…" required><button>Send</button></form>';}});
 
-// ===== SOCIAL APPS =====
-Apps.kaybook = {
-  open: function() {
-    const old = document.getElementById('view-kaybook'); if (old) old.remove();
-    const posts = [
-      {user:'Sarah Johnson',avatar:'👩',time:'2h ago',content:'Just finished the new project! So excited to share it with everyone. 🎉',likes:24,comments:5},
-      {user:'Mike Chen',avatar:'👨',time:'4h ago',content:'Beautiful sunset from my vacation! 🌅',likes:156,comments:23},
-      {user:'Kay Store',avatar:'🛒',time:'5h ago',content:'New apps available now! 📱',likes:89,comments:12}
-    ];
-    const view = getOrCreateView('kaybook', 'KayBook',
-      '<div style="padding:0 16px;">' +
-        '<div style="display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--ios-border);">' +
-          '<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--ios-blue),var(--ios-purple));display:flex;align-items:center;justify-content:center;font-size:20px;">👤</div>' +
-          '<div style="flex:1;background:rgba(255,255,255,0.08);border-radius:20px;padding:10px 16px;color:var(--ios-text-secondary);font-size:14px;cursor:pointer;" data-toast="✏️|Create post">What\'s on your mind?</div>' +
-        '</div>' +
-        posts.map(p =>
-          '<div style="padding:16px 0;border-bottom:1px solid var(--ios-border);color:#fff;">' +
-            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
-              '<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:20px;">' + p.avatar + '</div>' +
-              '<div><div style="font-size:15px;font-weight:600;">' + p.user + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + p.time + '</div></div>' +
-            '</div>' +
-            '<div style="font-size:14px;line-height:1.5;margin-bottom:12px;">' + p.content + '</div>' +
-            '<div style="display:flex;gap:20px;font-size:13px;color:var(--ios-text-secondary);">' +
-              '<span style="cursor:pointer;" data-toast="❤️|Liked!">❤️ ' + p.likes + '</span>' +
-              '<span style="cursor:pointer;" data-toast="💬|Commented!">💬 ' + p.comments + '</span>' +
-              '<span style="cursor:pointer;" data-toast="🔄|Shared!">🔄</span>' +
-            '</div>' +
-          '</div>'
-        ).join('') +
-      '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaybook';
-  },
-  close: function() { const v = document.getElementById('view-kaybook'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
-Apps.kaychat = {
-  open: function() {
-    const old = document.getElementById('view-kaychat'); if (old) old.remove();
-    const chats = [
-      {name:'Mom',avatar:'👩',msg:'Are you coming for dinner?',time:'2m',unread:2},
-      {name:'Dad',avatar:'👨',msg:'Send me the file',time:'15m',unread:0},
-      {name:'Work Group',avatar:'👥',msg:'Meeting at 3 PM',time:'1h',unread:5},
-    ];
-    const view = getOrCreateView('kaychat', 'KayChat',
-      '<div style="padding:0 16px;"><div style="font-size:28px;font-weight:700;padding:16px 0;color:#fff;">KayChat</div>' +
-      chats.map(c =>
-        '<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;color:#fff;" data-toast="💬|Opening chat...">' +
-          '<div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--ios-green),var(--ios-teal));display:flex;align-items:center;justify-content:center;font-size:22px;">' + c.avatar + '</div>' +
-          '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;justify-content:space-between;"><span style="font-size:16px;font-weight:600;">' + c.name + '</span><span style="font-size:12px;color:var(--ios-text-secondary);">' + c.time + '</span></div>' +
-            '<div style="font-size:14px;color:var(--ios-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + c.msg + (c.unread ? '<span style="display:inline-block;width:18px;height:18px;background:var(--ios-green);color:#fff;border-radius:50%;font-size:11px;text-align:center;line-height:18px;margin-left:6px;">' + c.unread + '</span>' : '') + '</div>' +
-          '</div>' +
-        '</div>'
-      ).join('') + '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaychat';
-  },
-  close: function() { const v = document.getElementById('view-kaychat'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
-Apps.kaytok = {
-  open: function() {
-    const old = document.getElementById('view-kaytok'); if (old) old.remove();
-    const vids = [
-      {user:'@dancequeen',desc:'New dance trend! 💃',likes:'1.2M',comments:'45K'},
-      {user:'@techguy',desc:'KayPhone review! 📱',likes:'2.1M',comments:'89K'},
-      {user:'@funnyclips',desc:'When your code works first try 😂',likes:'3.4M',comments:'120K'}
-    ];
-    const view = getOrCreateView('kaytok', 'KayTok',
-      '<div style="height:100%;overflow-y:auto;scroll-snap-type:y mandatory;">' +
-      vids.map(v =>
-        '<div style="height:100vh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;position:relative;background:linear-gradient(180deg,#111 0%,#000 100%);color:#fff;">' +
-          '<div style="position:absolute;right:16px;bottom:100px;display:flex;flex-direction:column;gap:16px;align-items:center;">' +
-            '<div style="text-align:center;cursor:pointer;" data-toast="❤️|Liked!"><div style="font-size:28px;">❤️</div><div style="font-size:12px;">' + v.likes + '</div></div>' +
-            '<div style="text-align:center;cursor:pointer;" data-toast="💬|Commented!"><div style="font-size:28px;">💬</div><div style="font-size:12px;">' + v.comments + '</div></div>' +
-          '</div>' +
-          '<div style="margin-bottom:20px;"><div style="font-size:16px;font-weight:600;margin-bottom:4px;">' + v.user + '</div><div style="font-size:14px;color:rgba(255,255,255,0.7);">' + v.desc + '</div></div>' +
-        '</div>'
-      ).join('') + '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaytok';
-  },
-  close: function() { const v = document.getElementById('view-kaytok'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
-Apps.kaytube = {
-  open: function() {
-    const old = document.getElementById('view-kaytube'); if (old) old.remove();
-    const vids = [
-      {title:'How to build a phone OS in HTML',channel:'Kay Tech',views:'1.2M views',time:'2 days ago',dur:'12:45'},
-      {title:'iPhone 15 Pro vs KayPhone 15 Pro',channel:'Tech Review',views:'3.4M views',time:'1 week ago',dur:'8:32'},
-      {title:'Top 10 Web APIs You Did Not Know',channel:'Code Master',views:'890K views',time:'3 days ago',dur:'15:20'}
-    ];
-    const view = getOrCreateView('kaytube', 'KayTube',
-      '<div style="padding:0 16px;">' +
-      vids.map(v =>
-        '<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;color:#fff;" data-toast="▶️|Playing video">' +
-          '<div style="width:140px;height:80px;border-radius:10px;background:linear-gradient(135deg,var(--ios-red),var(--ios-orange));display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;position:relative;">' +
-            '▶️<div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.8);padding:2px 6px;border-radius:4px;font-size:11px;">' + v.dur + '</div>' +
-          '</div>' +
-          '<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;">' + v.title + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + v.channel + ' • ' + v.views + '</div></div>' +
-        '</div>'
-      ).join('') + '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaytube';
-  },
-  close: function() { const v = document.getElementById('view-kaytube'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
-Apps.kaygram = {
-  open: function() {
-    const old = document.getElementById('view-kaygram'); if (old) old.remove();
-    const view = getOrCreateView('kaygram', 'KayGram',
-      '<div style="padding:0 16px;">' +
-        '<div style="display:flex;gap:12px;padding:16px 0;overflow-x:auto;border-bottom:1px solid var(--ios-border);">' +
-          [['You','👤'],['Sarah','👩'],['Mike','👨']].map(([n,ic]) =>
-            '<div style="text-align:center;flex-shrink:0;"><div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink),var(--ios-orange));padding:2px;"><div style="width:100%;height:100%;border-radius:50%;background:var(--ios-bg);display:flex;align-items:center;justify-content:center;font-size:24px;">' + ic + '</div></div><div style="font-size:11px;color:#fff;margin-top:4px;">' + n + '</div></div>'
-          ).join('') +
-        '</div>' +
-        [['linear-gradient(135deg,#ff9a9e,#fecfef)','sarah_photos','Beautiful day! ☀️',234],['linear-gradient(135deg,#a8edea,#fed6e3)','mike_travels','New adventure 🌍',567]].map(([bg,user,desc,likes]) =>
-          '<div style="padding:16px 0;border-bottom:1px solid var(--ios-border);color:#fff;">' +
-            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--ios-purple),var(--ios-pink));display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div><span style="font-size:14px;font-weight:600;">' + user + '</span></div>' +
-            '<div style="width:100%;aspect-ratio:1;border-radius:8px;background:' + bg + ';margin-bottom:10px;"></div>' +
-            '<div style="display:flex;gap:16px;margin-bottom:8px;font-size:20px;"><span style="cursor:pointer;" data-toast="❤️|Liked!">❤️</span><span style="cursor:pointer;" data-toast="💬|Commented!">💬</span></div>' +
-            '<div style="font-size:14px;font-weight:600;margin-bottom:4px;">' + likes + ' likes</div>' +
-            '<div style="font-size:14px;color:var(--ios-text-secondary);">' + desc + '</div>' +
-          '</div>'
-        ).join('') +
-      '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaygram';
-  },
-  close: function() { const v = document.getElementById('view-kaygram'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
-Apps.kaypay = {
-  open: function() {
-    const old = document.getElementById('view-kaypay'); if (old) old.remove();
-    const view = getOrCreateView('kaypay', 'KayPay',
-      '<div style="padding:20px;">' +
-        '<div style="background:linear-gradient(135deg,var(--ios-blue),var(--ios-indigo));border-radius:20px;padding:24px;margin-bottom:24px;color:#fff;">' +
-          '<div style="font-size:14px;opacity:0.8;margin-bottom:8px;">Balance</div>' +
-          '<div style="font-size:36px;font-weight:700;">$4,250.00</div>' +
-          '<div style="font-size:13px;opacity:0.7;margin-top:4px;">**** 4521</div>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">' +
-          '<div style="text-align:center;cursor:pointer;" data-toast="💸|Send"><div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;">💸</div><div style="font-size:12px;color:#fff;">Send</div></div>' +
-        '<div style="text-align:center;cursor:pointer;" data-toast="📥|Request"><div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;">📥</div><div style="font-size:12px;color:#fff;">Request</div></div>' +
-        '<div style="text-align:center;cursor:pointer;" data-toast="📱|Scan"><div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;">📱</div><div style="font-size:12px;color:#fff;">Scan</div></div>' +
-        '<div style="text-align:center;cursor:pointer;" data-toast="📋|History"><div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;">📋</div><div style="font-size:12px;color:#fff;">History</div></div>' +
-        '</div>' +
-        '<div style="font-size:18px;font-weight:700;margin-bottom:16px;color:#fff;">Recent Activity</div>' +
-        '<div style="display:flex;flex-direction:column;gap:10px;">' +
-          '<div style="display:flex;align-items:center;gap:12px;padding:14px;background:rgba(255,255,255,0.05);border-radius:12px;color:#fff;"><div style="font-size:24px;">☕</div><div style="flex:1;"><div style="font-size:15px;font-weight:600;">Starbucks</div><div style="font-size:12px;color:var(--ios-text-secondary);">Today</div></div><div style="font-size:15px;font-weight:600;color:var(--ios-red);">-$5.40</div></div>' +
-          '<div style="display:flex;align-items:center;gap:12px;padding:14px;background:rgba(255,255,255,0.05);border-radius:12px;color:#fff;"><div style="font-size:24px;">💰</div><div style="flex:1;"><div style="font-size:15px;font-weight:600;">Salary</div><div style="font-size:12px;color:var(--ios-text-secondary);">Yesterday</div></div><div style="font-size:15px;font-weight:600;color:var(--ios-green);">+$3,500.00</div></div>' +
-        '</div>' +
-      '</div>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'kaypay';
-  },
-  close: function() { const v = document.getElementById('view-kaypay'); if(v) v.classList.remove('open'); State.currentApp = null; }
-};
-
+// KayChat shares the existing real Messages room system; KayPay has no payment provider.
+Apps.kaychat={open:function(){openApp('messages');},close:function(){Apps.messages.close();}};
+Apps.kaypay={open:function(){return appViewOpen('kaypay','KayPay','<div class="utility-shell"><div class="utility-card"><small>KAY / PAY</small><b>Payment services are not connected</b><span>No balance or transactions are available. KayPhone does not hold money or process payments.</span></div></div>');},close:function(){safeCloseView('kaypay');}};
 // Re-apply live social apps after the legacy visual definitions above.
 Apps.kaybook={open:()=>openLiveSocialApp('kaybook'),close:()=>{const v=document.getElementById('view-kaybook');if(v)v.classList.remove('open');State.currentApp=null;}};
 Apps.kaytok={open:()=>openLiveSocialApp('kaytok'),close:()=>{const v=document.getElementById('view-kaytok');if(v)v.classList.remove('open');State.currentApp=null;}};
@@ -374,7 +207,7 @@ document.addEventListener('keydown', e => {
     else if (document.getElementById('notifCenter').classList.contains('open')) closeNotif();
     else if (State.currentApp && Apps[State.currentApp]) Apps[State.currentApp].close();
   }
-  if (e.key === ' ' && !State.locked && document.getElementById('screen-home').classList.contains('active')) {
+  if (e.key === ' ' && !e.defaultPrevented && !State.locked && !State.currentApp && !e.target.closest('input,textarea,select,button,[contenteditable=true],[role=button]') && document.getElementById('screen-home').classList.contains('active')) {
     e.preventDefault();
     openSpotlight();
   }
