@@ -1,22 +1,26 @@
 // ===== KAY ID ACCOUNTS =====
 (function () {
   let mode='signin',busy=false;
+  let checking=true;
   function el(id){return document.getElementById(id);}
   function setError(value){el('accountError').textContent=value||'';}
-  function showGate(){el('accountGate').classList.add('open');}
-  function hideGate(){el('accountGate').classList.remove('open');}
+  function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT')child.inert=true;}
+  function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT')child.inert=false;}
+  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();return false;};
   function renderMode(){
-    const complete=mode==='complete',create=mode==='create';
-    el('accountHeading').textContent=complete?'Finish your Kay ID':create?'Create your Kay ID':'Sign in to KayPhone';
-    el('accountSubheading').textContent=complete?'Choose your unique public identity.':create?'Choose a public .kay identity and verify your private email.':'Use your registered email and password.';
-    el('kayIdentityFields').hidden=!(complete||create);
-    el('kayIdInput').required=complete||create;
+    const complete=mode==='complete',create=mode==='create',handle=mode==='signin';
+    el('accountHeading').textContent=complete?'Finish your Kay ID':create?'Create your Kay ID':handle?'Sign in with Kay ID':'Sign in with email';
+    el('accountSubheading').textContent=complete?'Choose your unique public identity.':create?'Choose a public .kay identity and verify your private email.':handle?'Enter your Kay ID and password.':'Use your registered email and password.';
+    el('kayIdentityFields').hidden=!(complete||create||handle);
+    el('kayIdInput').required=complete||create||handle;
+    el('kayEmailFields').hidden=!(create||mode==='email');
     el('kayCredentialsFields').hidden=complete;
-    el('kayEmailInput').required=!complete;
+    el('kayEmailInput').required=create||mode==='email';
     el('kayPasswordInput').required=!complete;
     el('kayPasswordInput').autocomplete=create?'new-password':'current-password';
     el('accountSubmit').textContent=complete?'Save Kay ID':create?'Create Kay ID':'Sign In';
     el('accountModeToggle').textContent=complete?'Sign out':create?'Already have an account? Sign in':'Create a Kay ID';
+    el('accountEmailToggle').hidden=complete||create;el('accountEmailToggle').textContent=handle?'Sign in with email instead':'Sign in with Kay ID instead';
     setError('');
   }
   function initAccountUI(){
@@ -25,15 +29,16 @@
     id.addEventListener('input',()=>{if(id.value.toLowerCase().endsWith('.kay'))id.value=id.value.slice(0,-4);});
     id.addEventListener('blur',()=>{id.value=id.value.trim().toLowerCase().replace(/\.kay$/,'');});
     el('accountModeToggle').onclick=async()=>{if(busy)return;if(mode==='complete'){await Supa.signOutKay();mode='signin';}else mode=mode==='create'?'signin':'create';renderMode();};
+    el('accountEmailToggle').onclick=()=>{if(!busy){mode=mode==='email'?'signin':'email';renderMode();}};
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy)return;busy=true;const submit=el('accountSubmit');submit.disabled=true;submit.textContent='Please wait…';setError('');
       try{
         if(mode==='complete'){await Supa.completeKayProfile(id.value);hideGate();if(typeof renderHome==='function')renderHome();return;}
         const email=el('kayEmailInput').value,password=el('kayPasswordInput').value;
-        const result=mode==='create'?await Supa.signUpKay(id.value,password,email):await Supa.signInKay(email,password);
+        const result=mode==='create'?await Supa.signUpKay(id.value,password,email):await Supa.signInKay(mode==='signin'?id.value:email,password);
         if(result.error)throw result.error;
         el('kayPasswordInput').value='';
-        if(result.needsConfirmation){mode='signin';renderMode();setError('Check your email for a verification link, then sign in.');return;}
+        if(result.needsConfirmation){mode='email';renderMode();setError('Check your email for a verification link, then sign in.');return;}
         if(result.needsProfile){mode='complete';renderMode();setError(result.profileError||'Choose your Kay ID.');return;}
         hideGate();if(typeof renderHome==='function')renderHome();
       }catch(error){const message=error.message||'Request failed.';setError(/fetch|network|load failed/i.test(message)?'Could not reach Kay ID. Check your connection and retry.':message);}
@@ -41,17 +46,16 @@
     });
   }
   function checkSession(){
-    if(!Supa.isConfigured){hideGate();return;}
-    initAccountUI();
+    checking=false;initAccountUI();
+    if(!Supa.requiresAccount){hideGate();return;}
+    if(!Supa.isConfigured){showGate();renderMode();el('accountSubmit').disabled=true;el('accountModeToggle').disabled=true;el('accountEmailToggle').disabled=true;setError('Kay ID service is temporarily unavailable. Please reload or contact support.');return;}
     if(Supa.getUser()&&Supa.hasKayProfile()){hideGate();return;}
     mode=Supa.getUser()?'complete':'signin';renderMode();showGate();
   }
 
   window.openKayAccountSettings = async function () {
-    if (!Supa.isConfigured) {
-      openSubPage('Kay ID', '<div style="padding:22px;color:var(--ios-text-secondary);text-align:center;">Connect Supabase in <b>js/config.js</b> to enable real Kay ID accounts.</div>', 'Settings');
-      return;
-    }
+    if(!window.requireKayAccount())return;
+    if(!Supa.isConfigured){openSubPage('Kay ID','<div class="utility-note">Account services are unavailable in local development mode.</div>','Settings');return;}
     const account = await Supa.getAccount();
     const kayId = account && account.kay_id ? account.kay_id : 'Kay ID not set';
     const recovery = account && account.recovery_email ? account.recovery_email : 'Not added';
@@ -74,5 +78,6 @@
     }
   });
 
-  if (typeof Supa !== 'undefined') Supa.onReady(checkSession);
+  if(typeof Supa!=='undefined'){if(Supa.requiresAccount)showGate();Supa.onReady(checkSession);}else showGate();
+  window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('sb-')&&!e.newValue&&Supa.requiresAccount)location.reload();});
 })();
