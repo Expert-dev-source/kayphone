@@ -2,10 +2,11 @@
 (function () {
   let mode='signin',busy=false;
   let checking=true;
+  const ownedInert=new Set();
   function el(id){return document.getElementById(id);}
   function setError(value){el('accountError').textContent=value||'';}
-  function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT')child.inert=true;}
-  function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT')child.inert=false;}
+  function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT'&&!child.inert){child.inert=true;ownedInert.add(child);}}
+  function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of ownedInert)child.inert=false;ownedInert.clear();}
   window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();return false;};
   function renderMode(){
     const complete=mode==='complete',create=mode==='create',handle=mode==='signin';
@@ -15,7 +16,7 @@
     el('kayIdInput').required=complete||create||handle;
     el('kayEmailFields').hidden=!(create||mode==='email');
     el('kayCredentialsFields').hidden=complete;
-    el('kayEmailInput').required=create||mode==='email';
+    el('kayEmailInput').required=create||mode==='email';el('kayEmailInput').disabled=!(create||mode==='email');el('kayIdInput').disabled=!(complete||create||handle);el('kayPasswordInput').disabled=complete;
     el('kayPasswordInput').required=!complete;
     el('kayPasswordInput').autocomplete=create?'new-password':'current-password';
     el('accountSubmit').textContent=complete?'Save Kay ID':create?'Create Kay ID':'Sign In';
