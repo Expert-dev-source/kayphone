@@ -6,7 +6,7 @@ const drafts=new Map(),eventKeys=new Set();
 function scope(){return Supa.canEnter()?(Supa.getUser()?.id||'local'):null;}
 function sync(){
  const next=scope();if(next===owner)return next;
- owner=next;window.KayClock?.resetSession();drafts.clear();eventKeys.clear();seenMessages=null;notifications=[];
+ owner=next;window.KayMusic?.reset();if(typeof KayMusic!=='undefined')KayMusic.reset();window.KayClock?.resetSession();drafts.clear();eventKeys.clear();seenMessages=null;notifications=[];
  for(const app of installedApps)app.badge=0;
  if(typeof kayAssistantHistory!=='undefined')kayAssistantHistory=[];
  if(typeof renderHome==='function'){renderHome();renderDock();}
