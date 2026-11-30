@@ -6,8 +6,8 @@
   function el(id){return document.getElementById(id);}
   function setError(value){el('accountError').textContent=value||'';}
   function showGate(){const gate=el('accountGate');gate.classList.add('open');gate.setAttribute('aria-hidden','false');document.body.dataset.kayAccount='blocked';for(const child of gate.parentElement.children)if(child!==gate&&child.tagName!=='SCRIPT'&&!child.inert){child.inert=true;ownedInert.add(child);}}
-  function hideGate(){const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of ownedInert)child.inert=false;ownedInert.clear();}
-  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();if(!checking&&typeof closeAllApps==='function'){closeAllApps();closeAssistant();State.currentApp=null;State.openApps=[];}return false;};
+  function hideGate(){window.KaySession?.sync();window.KaySession?.poll();const gate=el('accountGate');gate.classList.remove('open');gate.setAttribute('aria-hidden','true');document.body.dataset.kayAccount='ready';for(const child of ownedInert)child.inert=false;ownedInert.clear();}
+  window.requireKayAccount=function(){if(!checking&&Supa.canEnter())return true;showGate();window.KaySession?.sync();if(!checking&&typeof closeAllApps==='function'){closeAllApps();closeAssistant();State.currentApp=null;State.openApps=[];}return false;};
   function renderMode(){
     const complete=mode==='complete',create=mode==='create',handle=mode==='signin';
     el('accountHeading').textContent=complete?'Finish your Kay ID':create?'Create your Kay ID':handle?'Sign in with Kay ID':'Sign in with email';
