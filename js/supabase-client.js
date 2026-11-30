@@ -5,10 +5,14 @@
 
 const Supa = (function () {
   const cfg = window.KAYPHONE_CONFIG || {};
-  const isConfigured = !!cfg.SUPABASE_URL &&
-    !!cfg.SUPABASE_ANON_KEY &&
-    !cfg.SUPABASE_URL.includes('YOUR-PROJECT-REF') &&
-    !cfg.SUPABASE_ANON_KEY.includes('YOUR-ANON-PUBLIC-KEY');
+  const isConfigured = cfg.configured === true && !!cfg.SUPABASE_URL;
+  const requiresAccount = cfg.requireAccount === true || isConfigured || !('configured' in cfg);
+  const origin = isConfigured ? new URL(cfg.SUPABASE_URL).origin : '';
+  async function serverFetch(input,init){
+    const source=new Request(input,init);const u=new URL(source.url);
+    if(u.origin!==origin)throw Error('Unexpected service destination.');
+    return fetch('/api/kay-data?path='+encodeURIComponent(u.pathname+u.search),{method:source.method,headers:source.headers,body:['GET','HEAD'].includes(source.method)?undefined:await source.blob(),signal:source.signal,cache:'no-store',credentials:'omit'});
+  }
 
   let client = null;
   let currentUser = null;
@@ -17,7 +21,8 @@ const Supa = (function () {
   const readyCallbacks = [];
 
   if (isConfigured && window.supabase && window.supabase.createClient) {
-    client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    client = window.supabase.createClient(cfg.SUPABASE_URL, 'kayphone-server-proxy', {
+      global: {fetch:serverFetch},
       auth: { persistSession: true, autoRefreshToken: true },
     });
   }
@@ -36,7 +41,9 @@ const Supa = (function () {
     try {
       const { data: { session } } = await client.auth.getSession();
       if (session && session.user) {
-        currentUser = session.user;
+        const verified=await client.auth.getUser();
+        if(verified.error||!verified.data.user)throw Error('Session verification failed.');
+        currentUser = verified.data.user;
         if (currentUser.is_anonymous) {
           await client.auth.signOut();
           currentUser = null;
@@ -45,7 +52,8 @@ const Supa = (function () {
         }
       }
     } catch (e) {
-      console.error('[Supa] auth init failed:', e.message || e);
+      currentUser=null;profileReady=false;
+      console.error('[Supa] session check failed');
     }
     ready = true;
     flushReady();
@@ -146,7 +154,7 @@ const Supa = (function () {
     async publishMedia(network,body,file){
       if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to publish.');
       const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
-      if(!file||!types[file.type]||file.size>20*1024*1024||file.size===0)return socialError('Choose an image or MP4/WebM video up to 20 MB.');
+      if(!file||!types[file.type]||file.size>4*1024*1024||file.size===0)return socialError('Choose an image or MP4/WebM video up to 4 MB.');
       if(network==='kaygram'&&!file.type.startsWith('image/')||['kaytok','kaytube'].includes(network)&&!file.type.startsWith('video/'))return socialError('Choose the required media type.');
       const path=currentUser.id+'/'+crypto.randomUUID()+'.'+types[file.type];
       const bucket=client.storage.from('kay-social-media');
@@ -265,19 +273,17 @@ const Supa = (function () {
       if (error) { console.error('[Supa] send', error.message); return null; }
       return data;
     },
-    subscribe: function (conversationId, onInsert) {
-      if (!client) return null;
-      const channel = client.channel('room:' + conversationId)
-        .on('postgres_changes', {
-          event: 'INSERT', schema: 'public', table: 'messages',
-          filter: 'conversation_id=eq.' + conversationId,
-        }, function (payload) { onInsert(payload.new); })
-        .subscribe();
-      return channel;
+    subscribe: function(conversationId,onInsert){
+      if(!client||!currentUser)return null;
+      let stopped=false,busy=false;const userId=currentUser.id;
+      async function poll(){
+        if(stopped||busy||document.hidden||currentUser?.id!==userId)return;
+        busy=true;try{const {data,error}=await client.from('messages').select('*').eq('conversation_id',conversationId).order('created_at',{ascending:false}).limit(50);if(!error&&!stopped)(data||[]).reverse().forEach(onInsert);}finally{busy=false;}
+      }
+      const timer=setInterval(()=>poll().catch(()=>{}),5000);
+      return {stop(){stopped=true;clearInterval(timer);}};
     },
-    unsubscribe: function (channel) {
-      if (client && channel) client.removeChannel(channel);
-    },
+    unsubscribe: function(channel){channel?.stop?.();},
   };
 
   // ---------- storage (photos / voice memos / files) ----------
@@ -285,7 +291,7 @@ const Supa = (function () {
     return {
       upload: async function (fileNameOrPath, blob, contentType) {
         if (!client || !currentUser) return null;
-        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(fileNameOrPath) || fileNameOrPath==='.' || fileNameOrPath==='..' || blob.size>20*1024*1024) return null;
+        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(fileNameOrPath) || fileNameOrPath==='.' || fileNameOrPath==='..' || blob.size>4*1024*1024) return null;
         const path = currentUser.id + '/' + fileNameOrPath;
         const { error } = await client.storage.from(bucketName).upload(path, blob, {
           contentType: contentType || blob.type || 'application/octet-stream',
@@ -358,6 +364,8 @@ const Supa = (function () {
       const result=await response.json().catch(()=>({}));if(!response.ok||typeof result.answer!=='string')throw Error(result.error||'Cloud AI is not available.');return result.answer;
     },
     isConfigured: isConfigured,
+    requiresAccount: requiresAccount,
+    canEnter: ()=>!requiresAccount || (!!currentUser && profileReady && !currentUser.is_anonymous),
     init: init,
     onReady: onReady,
     getUser: function () { return currentUser; },
