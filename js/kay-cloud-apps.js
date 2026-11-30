@@ -14,7 +14,7 @@ function openRecords(id,s){
  const view=appViewOpen(id,s.title,'<div class="utility-shell kay-cloud-shell"><header class="utility-card kay-cloud-hero"><small>PRIVATE · KAY ID</small><h2>'+s.heading+'</h2><span>'+s.description+'</span></header><form class="utility-card" data-record-form>'+fields+'<div class="kay-cloud-actions"><button type="submit">Save</button><button type="button" data-cancel hidden>Cancel edit</button></div></form><div role="status" class="utility-note" data-record-status>Loading your records…</div><div class="utility-list" data-record-list></div></div>');
  const form=view.querySelector('form'),list=view.querySelector('[data-record-list]'),status=view.querySelector('[data-record-status]'),save=form.querySelector('[type=submit]'),cancel=form.querySelector('[data-cancel]');
  const account=Supa.getUser().id;let rows=[],editing=null,busy=false;
- const active=()=>view.isConnected&&Supa.getUser()?.id===account;
+ const active=()=>view.isConnected&&State.currentApp===id&&Supa.getUser()?.id===account;
  function message(t){if(active())status.textContent=t;}
  function reset(){editing=null;form.reset();cancel.hidden=true;save.textContent='Save';}
  function render(){
