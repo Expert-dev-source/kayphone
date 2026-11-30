@@ -42,10 +42,11 @@ async function audit([label,engine,options]){
     const appId=id;
     const view=id==='assistant'?page.locator('#assistantView.open'):page.locator('#view-'+appId+'.open');
     await view.waitFor({state:'visible'});
-    await page.waitForTimeout(400);
+    await view.evaluate(async el=>{await Promise.allSettled(el.getAnimations().map(a=>a.finished));});
+    await page.locator('#phone').evaluate(async el=>{await Promise.allSettled(el.getAnimations().map(a=>a.finished));});
     const bounds=await view.boundingBox(),phone=await page.locator('#phone').boundingBox();
     assert.ok(bounds&&bounds.width>100&&bounds.height>120,'App view collapsed');
-    assert.ok(bounds.x>=phone.x-1&&bounds.x+bounds.width<=phone.x+phone.width+1,'App view exceeds device width');
+    assert.ok(bounds.x>=phone.x-1&&bounds.x+bounds.width<=phone.x+phone.width+1,'App view exceeds device width: '+JSON.stringify({bounds,phone}));
     if(id!=='assistant'){
      const body=view.locator('.app-view-body');
      const geometry=await body.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight}));
@@ -66,13 +67,20 @@ async function audit([label,engine,options]){
      await view.locator('[data-remove-note]').click();
     }
     if(id==='maps')assert.ok((await view.locator('#kayMap').boundingBox()).height>=200,'Map surface collapsed');
-    if(id==='camera')assert.ok((await view.locator('#kayCameraVideo').boundingBox()).height>100,'Camera preview collapsed');
+    if(id==='camera'){assert.ok((await view.locator('#kayCameraVideo').boundingBox()).height>100,'Camera preview collapsed');assert.ok(await view.locator('#kayCameraCapture').isDisabled());await view.locator('#kayEnableCamera').waitFor();}
     if(id==='settings'){
      await view.locator('[data-settingaction="display"]').click();
      const sub=page.locator('.app-view[id^="sub_"].open').last();
      await sub.waitFor();
      await sub.locator('.app-view-back').click();
      await sub.waitFor({state:'detached'});
+     await view.locator('[data-settingaction="privacy"]').click();
+     const privacy=page.locator('.app-view[id^="sub_"].open').last();
+     await privacy.locator('[data-kay-permissions] input').first().uncheck();
+     assert.equal(await page.evaluate(()=>KayCapabilities.allowed('camera')),false);
+     await privacy.locator('[data-kay-permissions] input').first().check();
+     await privacy.locator('.app-view-back').click();
+     await privacy.waitFor({state:'detached'});
     }
     await page.screenshot({path:'test-artifacts/apps/'+label+'-'+id+'.png'});
     if(id==='assistant')await view.locator('.assistant-close').click();
