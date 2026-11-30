@@ -128,3 +128,22 @@ body[data-kay-look="ember"] .wallpaper::before { background:radial-gradient(elli
 }
 body[data-kay-motion="off"] *,body[data-kay-motion="off"] *::before,body[data-kay-motion="off"] *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
 body[data-kay-motion="off"] .wallpaper::before { transform:none!important; }
+
+/* A real wide-screen shell rather than an enlarged portrait mockup. */
+@media(min-width:1000px){
+ body[data-kay-workspace=wide] .device-container{gap:24px;padding:24px}
+ body[data-kay-workspace=wide] .device-frame{width:min(1120px,calc(100vw - 64px));height:min(900px,calc(100dvh - 64px));border-radius:36px}
+ body[data-kay-workspace=wide] .phone{inset:8px;border-radius:30px}
+ body[data-kay-workspace=wide] .kay-desktop-stage{display:none}
+ body[data-kay-workspace=wide] .home-page{padding-left:clamp(24px,5vw,80px);padding-right:clamp(24px,5vw,80px)}
+ body[data-kay-workspace=wide] .kay-home-intro{max-width:100%;padding-top:10px}
+ body[data-kay-workspace=wide] .kay-home-time{font-size:86px}
+ body[data-kay-workspace=wide] .home-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+ body[data-kay-workspace=wide] .dock{width:min(430px,80%);left:50%;right:auto;transform:translateX(-50%)}
+ body[data-kay-workspace=wide] .app-view-body:not(:has(.kay-custom-host)){padding-left:max(0px,calc((100% - 780px)/2));padding-right:max(0px,calc((100% - 780px)/2))}
+ body[data-kay-workspace=wide] #view-studio .app-view-body{padding:0}
+ body[data-kay-workspace=wide] .kay-orbit-panel{width:min(560px,100%);margin:0 auto;border-radius:30px 30px 0 0}
+ body[data-kay-workspace=wide] .lock-screen>div:first-child{width:min(380px,90%)}
+ body[data-kay-workspace=wide] .cc-panel,body[data-kay-workspace=wide] .nc-panel{width:min(420px,100%);left:auto}
+ body[data-kay-workspace=wide] .spotlight{padding-left:calc((100% - 550px)/2);padding-right:calc((100% - 550px)/2)}
+}
