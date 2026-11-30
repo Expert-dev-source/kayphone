@@ -22,10 +22,20 @@ window.addEventListener('message',e=>{
 function run(project){
  if(!window.Babel||!window.React||!window.ReactDOM)throw Error('Runtime libraries could not load. Check your connection and retry.');
  const files=Object.assign(Object.create(null),project.files),cache=Object.create(null);
+ const aliases=Object.create(null);
+ if(Object.hasOwn(files,'kay.dependencies.json')){
+  const manifest=JSON.parse(files['kay.dependencies.json']);
+  if(!manifest||typeof manifest!=='object'||Array.isArray(manifest))throw Error('kay.dependencies.json must map package names to source files.');
+  for(const [name,target] of Object.entries(manifest)){
+   if(!/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/i.test(name)||typeof target!=='string'||!target.startsWith('vendor/')||!Object.hasOwn(files,target))throw Error('Invalid local dependency: '+name);
+   aliases[name]=target;
+  }
+ }
  const deps={'react':React,'react-dom':ReactDOM,'react-dom/client':ReactDOM,'react/jsx-runtime':{jsx:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),jsxs:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),Fragment:React.Fragment}};
  function resolve(from,request){
   if(Object.prototype.hasOwnProperty.call(deps,request))return request;
-  if(!request.startsWith('.'))throw Error('Unsupported dependency: '+request+'. Use React, ReactDOM or relative source files.');
+  if(Object.hasOwn(aliases,request))return aliases[request];
+  if(!request.startsWith('.'))throw Error('Unsupported dependency: '+request+'. Add its browser-compatible source under vendor/ and map it in kay.dependencies.json.');
   const parts=from.split('/');parts.pop();
   for(const p of request.split('/')){if(p==='.'||!p)continue;if(p==='..'){if(!parts.length)throw Error('Import outside project');parts.pop();}else parts.push(p);}
   const base=parts.join('/');
