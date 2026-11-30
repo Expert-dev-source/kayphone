@@ -35,7 +35,7 @@ async function audit([label,engine,options]){
   for(const id of expected){
    try{
     await page.evaluate(()=>{goHome();});
-    await page.waitForFunction(()=>!document.querySelector('.app-view.open,.assistant-view.open,.app-switcher.open'));
+    await page.locator('.app-view.open,.assistant-view.open,.app-switcher.open').first().waitFor({state:'hidden'});
     await page.evaluate(appId=>{const app=installedApps.find(a=>a.id===appId);goToPage(app.page||0);},id);
     const icon=page.locator('.app-item[data-appid="'+id+'"]').first();
     await icon.click();
