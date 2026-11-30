@@ -26,7 +26,8 @@ const Supa = (function () {
   }
 
   function cleanKayId(value) {
-    return String(value || '').trim().toLowerCase();
+    const id=String(value || '').trim().toLowerCase();
+    return id.endsWith('.kay')?id:id+'.kay';
   }
 
   function validKayId(value) {
@@ -64,13 +65,16 @@ const Supa = (function () {
 
   async function ensureProfile() {
     if (!currentUser) return;
-    const { data } = await client.from('profiles').select('id, display_name, kay_id, recovery_email').eq('id', currentUser.id).maybeSingle();
+    const { data,error } = await client.from('profiles').select('id, display_name, kay_id, recovery_email').eq('id', currentUser.id).maybeSingle();
+    if(error)throw Error('Account profile could not load. Please retry.');
     if (!data) {
       let saved = null;
       try { saved = localStorage.getItem('kayphone_display_name'); } catch (e) {}
       const name = saved || ('Guest' + Math.floor(1000 + Math.random() * 9000));
       const meta = currentUser.user_metadata || {};
-      await client.from('profiles').insert({ id: currentUser.id, display_name: name, kay_id: meta.kay_id || null, recovery_email: meta.recovery_email || null });
+      const identity=String(currentUser.email||'').split('@')[0];
+      const {error:insertError}=await client.from('profiles').insert({ id: currentUser.id, display_name: name, kay_id: validKayId(identity)?cleanKayId(identity):null, recovery_email: meta.recovery_email || null });
+      if(insertError)throw Error('Account profile could not be saved. Please sign in again.');
       try { localStorage.setItem('kayphone_display_name', name); } catch (e) {}
     }
   }
