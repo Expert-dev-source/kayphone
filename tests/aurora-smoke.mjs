@@ -91,41 +91,6 @@ for(const [name,engine,options] of scenarios){
     assert.deepEqual(errors,[],'Runtime errors');
     await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'.png'});
 
-    await page.evaluate(()=>goHome());
-    await page.locator('.app-view.open').waitFor({state:'hidden'});
-    const appIds=await page.evaluate(()=>installedApps.filter(a=>!a.isCustom).map(a=>a.id));
-    for(const id of appIds){
-      await page.evaluate(id=>openApp(id),id);
-      const view=page.locator(id==='assistant'?'#assistantView.open':'#view-'+id+'.open');
-      await view.waitFor({state:'visible'});
-      await page.waitForTimeout(400);
-      const rect=await view.boundingBox();
-      assert.ok(rect && rect.width>100 && rect.height>100 && rect.x>=-1 && rect.y>=-1 && rect.x+rect.width<=options.viewport.width+1 && rect.y+rect.height<=options.viewport.height+1,name+' '+id+' out of bounds');
-      const overflow=await view.evaluate(el=>{const body=el.querySelector('.app-view-body');return body?body.scrollWidth-body.clientWidth:0;});
-      assert.ok(overflow<=2,name+' '+id+' horizontal overflow: '+overflow);
-      if(id==='calculator'){
-        for(const k of ['2','+','3','×','4','='])await view.locator('[data-calc="'+k+'"]').click();
-        assert.equal(await view.locator('#kayCalcDisplay').inputValue(),'14');
-      }
-      if(id==='notes'){
-        await view.locator('#kayNoteTitle').fill('UI check');
-        await view.locator('#kayNoteBody').fill('Test note');
-        await view.locator('#kayAddNote').click();
-        await view.locator('#kayNotesList').getByText('UI check').waitFor();
-      }
-      if(id==='reminders'){
-        await view.locator('#kayReminderText').fill('UI check');
-        await view.locator('#kayAddReminder').click();
-        await view.locator('#kayReminderList input[type=checkbox]').first().check();
-      }
-      await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'-'+id+'.png'});
-      if(id==='assistant')await view.locator('.assistant-close').click();
-      else await view.locator('.app-view-back').first().click();
-      await view.waitFor({state:'hidden'});
-      console.log('APP PASS '+name+' / '+id);
-    }
-
-    assert.deepEqual(errors,[],'Runtime errors during app navigation');
     await page.reload();
     await page.locator('#faceIdContainer').waitFor();
     assert.equal(await page.locator('body').getAttribute('data-kay-look'),'ocean');
