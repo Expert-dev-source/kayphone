@@ -14,11 +14,11 @@ Apps.store = {
       '<div id="storeFilters" style="display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none;">' +
         ['Featured','Productivity','Creative','Games','Social','Utilities'].map(function(c,i) { return '<button type="button" class="store-filter ' + (i===0?'active':'') + '" data-storecategory="' + c + '" onclick="selectStoreCategory(\'' + c + '\')">' + c + '</button>'; }).join('') +
       '</div>' +
-      '<div style="margin:16px 16px 0;" data-upload="app">' +
+      '<div style="margin:16px 16px 0;" onclick="KayStudio.open()">' +
         '<div style="background:linear-gradient(135deg,rgba(10,132,255,0.15),rgba(191,90,242,0.15));border:2px dashed rgba(255,255,255,0.2);border-radius:22px;padding:28px 20px;text-align:center;cursor:pointer;">' +
           '<div style="width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--ios-blue),var(--ios-purple));display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;">📤</div>' +
-          '<div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:6px;">Upload HTML App</div>' +
-          '<div style="font-size:13px;color:var(--ios-text-secondary);line-height:1.5;">Select any <strong style="color:rgba(255,255,255,0.7);">.html</strong> file — all HTML, CSS and JS will run inside the phone</div>' +
+          '<div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:6px;">Open Kay Studio</div>' +
+          '<div style="font-size:13px;color:var(--ios-text-secondary);line-height:1.5;">Import HTML, JavaScript, TypeScript or React. Edit, preview and install your own apps.</div>' +
         '</div>' +
       '</div>' +
       '<div style="padding:20px 16px 0;">' +
@@ -43,7 +43,7 @@ Apps.store = {
 const KAY_STORE_CATALOG = [
   {id:'notes',name:'Notes+',icon:'📝',category:'Productivity',desc:'Capture ideas, checklists, and polished notes.',bg:'linear-gradient(135deg,#FFD60A,#FF9F0A)'},
   {id:'assistant',name:'Kay AI',icon:'🤖',category:'Utilities',desc:'A calm voice assistant for your phone.',bg:'linear-gradient(135deg,#5E5CE6,#BF5AF2)'},
-  {id:'studio',name:'Studio',icon:'🎨',category:'Creative',desc:'Create, remix, and share your next idea.',bg:'linear-gradient(135deg,#FF375F,#BF5AF2)'},
+  {id:'studio',name:'Kay Studio',icon:'🎨',category:'Creative',desc:'Create, remix, and share your next idea.',bg:'linear-gradient(135deg,#FF375F,#BF5AF2)'},
   {id:'games',name:'Kay Arcade',icon:'🎮',category:'Games',desc:'Three polished quick games designed for KayPhone.',bg:'linear-gradient(135deg,#0A84FF,#30D158)'},
   {id:'kaychat',name:'KayChat',icon:'💬',category:'Social',desc:'Keep conversations close and expressive.',bg:'linear-gradient(135deg,#25D366,#128C7E)'},
   {id:'files',name:'Files',icon:'📁',category:'Utilities',desc:'Organize downloads and cloud documents.',bg:'linear-gradient(135deg,#5E5CE6,#0A84FF)'}
