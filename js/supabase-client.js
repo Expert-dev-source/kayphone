@@ -89,7 +89,7 @@ const Supa = (function () {
     });
     if (error) return { error: error };
     if (!data.user) return { error: new Error('Kay ID could not be created.') };
-    currentUser = data.user;
+    currentUser = data.session ? data.user : null;
     if (data.session) await ensureProfile();
     return { user: data.user, session: data.session, needsConfirmation: !data.session };
   }
@@ -355,6 +355,12 @@ const Supa = (function () {
   };
   return {
     direct:direct,
+    async askCloudAI(prompt){
+      if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
+      const {data,error}=await client.auth.getSession();if(error||!data.session?.access_token)throw Error('Sign in again.');
+      const response=await fetch('/api/kay-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(40000)});
+      const result=await response.json().catch(()=>({}));if(!response.ok||typeof result.answer!=='string')throw Error(result.error||'Cloud AI is not available.');return result.answer;
+    },
     isConfigured: isConfigured,
     init: init,
     onReady: onReady,
