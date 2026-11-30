@@ -1,0 +1,149 @@
+/* Kay OS 4 — Aurora. Responsive shell, tactile motion and accessible controls. */
+:root {
+  --kay-acid:#d6f68d; --kay-paper:#f4f8f1; --kay-ink:#101914;
+  --kay-line:rgba(232,250,235,.18); --ios-blue:#d6f68d;
+  --kay-ease:cubic-bezier(.18,.8,.22,1); --kay-surface:rgba(17,32,28,.87);
+  --kay-top:max(10px,env(safe-area-inset-top,0px));
+  --kay-bottom:max(8px,env(safe-area-inset-bottom,0px));
+}
+.device-container { min-height:100%; height:100dvh; overflow:hidden; background:radial-gradient(ellipse at 24% 30%,#283b30,transparent 55%),radial-gradient(ellipse at 80% 82%,#253a39,transparent 55%),#090f0e; }
+.device-frame { isolation:isolate; overflow:visible; transform:none; width:min(414px,calc(100vw - 36px)); height:min(860px,calc(100dvh - 36px)); flex:0 0 auto; }
+.device-frame::before,.device-frame::after { display:none; }
+.phone { isolation:isolate; background:#101d19; --kay-origin:50% 85%; }
+.wallpaper { background-color:#112720; }
+.wallpaper::before { content:""; position:absolute; inset:-10%; pointer-events:none; background:radial-gradient(ellipse at 20% 12%,rgba(167,231,153,.22),transparent 48%),radial-gradient(ellipse at 86% 64%,rgba(117,213,220,.12),transparent 55%); opacity:.85; transform:translate3d(var(--kay-x,0px),var(--kay-y,0px),0); transition:transform 700ms var(--kay-ease); }
+.wallpaper::after { background:linear-gradient(180deg,rgba(5,15,12,.32),rgba(5,15,12,.12) 30%,rgba(5,15,12,.65)); }
+body[data-kay-look="ocean"] { --kay-acid:#9de8f3; --ios-blue:#9de8f3; --kay-surface:rgba(12,35,45,.89); }
+body[data-kay-look="ember"] { --kay-acid:#ffd0a3; --ios-blue:#ffd0a3; --kay-surface:rgba(47,28,24,.89); }
+body[data-kay-look="ocean"] .wallpaper::before { background:radial-gradient(ellipse at 18% 10%,rgba(83,205,246,.48),transparent 65%),radial-gradient(ellipse at 90% 80%,rgba(36,103,180,.34),transparent 60%); }
+body[data-kay-look="ember"] .wallpaper::before { background:radial-gradient(ellipse at 20% 18%,rgba(255,147,87,.43),transparent 65%),radial-gradient(ellipse at 80% 90%,rgba(200,70,120,.30),transparent 60%); }
+.status-bar { position:absolute; top:var(--kay-top); left:0; right:0; height:30px; padding:0 20px 5px; align-items:center; }
+.dynamic-island { top:var(--kay-top); min-width:100px; max-width:100px; height:30px; transition:height .36s var(--kay-ease),min-width .36s var(--kay-ease),max-width .36s var(--kay-ease),border-radius .36s var(--kay-ease); }
+.dynamic-island.compact { min-width:min(190px,60%); max-width:min(220px,65%); }
+.dynamic-island.expanded { min-width:calc(100% - 24px); max-width:calc(100% - 24px); height:min(225px,50%); overflow:auto; }
+.dynamic-island.expanded .di-content { display:none; }
+.lock-screen { padding:calc(var(--kay-top) + 62px) 20px calc(var(--kay-bottom) + 14px); gap:12px; }
+.lock-time { font-size:clamp(60px,18vw,88px); font-weight:550; letter-spacing:-.07em; }
+.lock-date { color:#fff; font-weight:500; }
+.lock-widget,.widget,.kay-quick-action,.kay-space-home,.dock { background:var(--kay-surface); border:1px solid var(--kay-line); box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.08); }
+.lock-widget { min-width:0; flex:1; }
+.lock-hint { pointer-events:auto; min-height:44px; display:grid; place-items:center; color:#fff; }
+.home-page { padding-top:calc(var(--kay-top) + 40px); padding-bottom:calc(var(--kay-bottom) + 112px); overscroll-behavior:contain; touch-action:pan-y pinch-zoom; }
+.home-pages { transition:transform .38s var(--kay-ease); }
+.kay-home-intro { padding:0 18px 7px; }
+.kay-home-hero { padding:13px 0 8px; }
+.kay-home-time { font-size:clamp(46px,15vw,68px); letter-spacing:-.065em; }
+.kay-home-greeting { margin-top:7px; }
+.kay-home-description { display:none; }
+.kay-home-rule { margin:5px 0 8px; }
+.kay-search-button { min-height:44px; padding:8px 13px; }
+.kay-quick-label { margin:7px 0; }
+.kay-quick-row { margin-bottom:9px; }
+.kay-quick-action { min-height:58px; border-radius:18px; padding:9px 11px; gap:4px; }
+.kay-quick-action[aria-pressed=true],.cc-tile.on { background:var(--kay-acid); color:var(--kay-ink); }
+.kay-quick-action .kay-quick-symbol { font-size:19px; }
+.kay-space-home { margin-bottom:9px; }
+.home-widgets { margin:0 16px 8px; gap:7px; }
+.widget-row { gap:7px; }
+.widget-medium,.widget-small { height:72px; padding:8px 10px; }
+.widget-large { height:67px; padding:8px 10px; }
+.kay-gallery-image,.widget-photo { height:36px; }
+.widget-value { font-size:21px; }
+.widget-weather-icon { font-size:19px; }
+.home-grid { gap:10px 5px; margin-top:8px; padding:0 14px; }
+.app-item { min-width:0; }
+.app-icon { max-width:55px; border-radius:17px; transition:transform .25s var(--kay-ease),box-shadow .25s ease; }
+.app-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.kay-app-glyph { display:grid; place-items:center; }
+.kay-app-glyph svg { width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.dock { bottom:calc(var(--kay-bottom) + 7px); padding:8px; border-radius:25px; }
+.dock .app-item .app-icon { width:50px; height:50px; max-width:50px; }
+.page-dots { bottom:calc(var(--kay-bottom) + 77px); gap:4px; pointer-events:none; }
+.page-dot { position:relative; width:28px; height:24px; background:none!important; border-radius:12px; }
+.page-dot::after { content:""; position:absolute; inset:9px 10px; border-radius:8px; background:rgba(255,255,255,.45); transition:inset .24s var(--kay-ease),background .24s; }
+.page-dot.active { width:28px; }
+.page-dot.active::after { inset:9px 4px; background:var(--kay-acid); }
+.home-bar { bottom:var(--kay-bottom); }
+.app-view { transform:scale(.93) translateY(12px); transform-origin:var(--kay-origin); border-radius:25px; transition:opacity .22s ease,transform .35s var(--kay-ease),border-radius .35s var(--kay-ease); }
+.app-view.open { transform:none; border-radius:0; }
+.app-view-header { padding-top:calc(var(--kay-top) + 28px); height:calc(var(--kay-top) + 76px); background:#14241f; }
+.app-view-back { top:auto; bottom:2px; transform:none; min-height:44px; display:flex; align-items:center; padding:0 10px; }
+.app-view-actions { top:auto; bottom:13px; transform:none; }
+.app-view-body { scroll-behavior:auto; }
+.cc-panel,.nc-panel { background:var(--kay-surface); max-height:100%; overflow:auto; padding-top:calc(var(--kay-top) + 42px); }
+.cc-tile,.switcher-card,.spotlight-result { transition:transform .25s var(--kay-ease),background .2s; }
+.cc-tile:active,.spotlight-result:active,.kay-quick-action:active { transform:scale(.96); }
+.spotlight { padding-top:calc(var(--kay-top) + 50px); }
+.spotlight-search input { min-width:0; font-size:16px; }
+.spotlight-results { max-height:calc(100% - 155px); }
+.onboarding { overflow:auto; align-items:safe center; padding:12px; }
+.onboarding-card { min-height:0; max-height:none; flex-shrink:0; padding:20px; }
+.onboarding-slide { min-height:315px; }
+.onboarding-next,.onboarding-skip { min-height:44px; }
+.passcode-overlay { overflow:auto; }
+.passcode-overlay > div:nth-child(2) { padding:12px; margin:auto; flex-shrink:0; }
+.passcode-grid { gap:clamp(6px,2vw,12px); }
+.passcode-key { width:clamp(52px,17vw,72px); height:clamp(52px,17vw,72px); }
+.kay-orbit-trigger { position:absolute; top:calc(var(--kay-top) + 35px); right:8px; z-index:55; display:none; }
+.kay-orbit { position:absolute; inset:0; z-index:380; background:rgba(3,12,9,.54); display:flex; align-items:flex-end; visibility:hidden; opacity:0; pointer-events:none; transition:opacity .24s,visibility .24s; }
+.kay-orbit.open { visibility:visible; opacity:1; pointer-events:auto; }
+.kay-orbit-panel { width:100%; max-height:90%; overflow:auto; padding:18px 18px calc(var(--kay-bottom) + 20px); border:1px solid var(--kay-line); border-radius:30px 30px 0 0; color:var(--kay-paper); background:#152720; box-shadow:0 -12px 55px rgba(0,0,0,.30); transform:translateY(100%); transition:transform .38s var(--kay-ease); }
+.kay-orbit.open .kay-orbit-panel { transform:translateY(0); }
+.kay-orbit-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+.kay-orbit-top h2 { font-size:22px; letter-spacing:-.04em; }
+.kay-orbit button,.kay-orbit-launch { color:var(--kay-paper); background:rgba(255,255,255,.07); border:1px solid var(--kay-line); border-radius:13px; cursor:pointer; min-height:44px; padding:9px 11px; }
+.kay-orbit-launch { color:var(--kay-acid); font-size:11px; font-weight:700; white-space:nowrap; }
+.kay-orbit-actions,.kay-orbit-looks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
+.kay-orbit-looks { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.kay-orbit button[aria-pressed=true] { background:var(--kay-acid); color:var(--kay-ink); border-color:transparent; }
+.kay-orbit small { display:block; color:#d4e1d8; margin:8px 0 9px; font-size:12px; }
+.kay-orbit-launch:focus-visible,.kay-orbit button:focus-visible,.page-dot:focus-visible { outline:2px solid var(--kay-acid); outline-offset:2px; }
+.kay-home-top { flex-wrap:wrap; gap:6px; }
+.kay-home-top .kay-search-button { margin-left:auto; }
+.kay-mouse-dragging { user-select:none; }
+@media (hover:hover) and (pointer:fine) {
+  .app-item:hover .app-icon { transform:translateY(-3px) scale(1.035); box-shadow:0 8px 18px rgba(0,0,0,.25); }
+  .kay-quick-action:hover,.widget:hover,.kay-orbit button:hover { border-color:var(--kay-acid); }
+}
+@media (max-width:600px) {
+  .device-container { padding:0!important; }
+  .device-frame { width:100vw!important; height:100dvh!important; flex:0 0 100vw!important; border-radius:0!important; box-shadow:none!important; }
+  .side-btn { display:none!important; }
+  .phone { inset:0!important; border-radius:0!important; }
+}
+@media (min-width:1050px) and (max-height:690px) { .kay-desktop-stage { padding:12px 0; } .kay-stage-overline { margin-top:22px; } .kay-stage-rule { margin:18px 0 8px; } .kay-stage-title { font-size:44px; } }
+@media (max-height:690px) {
+  .lock-screen { padding-top:calc(var(--kay-top) + 38px); }
+  .lock-time { font-size:58px; } .lock-widgets { margin-top:14px; }
+  #faceIdContainer { margin:12px 0!important; }
+  #passcodeTime { font-size:36px!important; } #passcodeDate,#passcodeDots { margin-bottom:12px!important; }
+  .passcode-key { width:56px; height:56px; } .passcode-grid { gap:7px; }
+  .kay-home-time { font-size:48px; }
+  .onboarding-slide { min-height:240px; }
+}
+@supports not (height:100dvh) { .device-container { height:100vh; } }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+  .wallpaper::before { transform:none!important; }
+}
+body[data-kay-motion="off"] *,body[data-kay-motion="off"] *::before,body[data-kay-motion="off"] *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+body[data-kay-motion="off"] .wallpaper::before { transform:none!important; }
+
+/* A real wide-screen shell rather than an enlarged portrait mockup. */
+@media(min-width:1000px){
+ body[data-kay-workspace=wide] .device-container{gap:24px;padding:24px}
+ body[data-kay-workspace=wide] .device-frame{width:min(1120px,calc(100vw - 64px));height:min(900px,calc(100dvh - 64px));border-radius:36px}
+ body[data-kay-workspace=wide] .phone{inset:8px;border-radius:30px}
+ body[data-kay-workspace=wide] .kay-desktop-stage{display:none}
+ body[data-kay-workspace=wide] .home-page{padding-left:clamp(24px,5vw,80px);padding-right:clamp(24px,5vw,80px)}
+ body[data-kay-workspace=wide] .kay-home-intro{max-width:100%;padding-top:10px}
+ body[data-kay-workspace=wide] .kay-home-time{font-size:86px}
+ body[data-kay-workspace=wide] .home-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+ body[data-kay-workspace=wide] .dock{width:min(430px,80%);left:50%;right:auto;transform:translateX(-50%)}
+ body[data-kay-workspace=wide] .app-view-body:not(:has(.kay-custom-host)){padding-left:max(0px,calc((100% - 780px)/2));padding-right:max(0px,calc((100% - 780px)/2))}
+ body[data-kay-workspace=wide] #view-studio .app-view-body{padding:0}
+ body[data-kay-workspace=wide] .kay-orbit-panel{width:min(560px,100%);margin:0 auto;border-radius:30px 30px 0 0}
+ body[data-kay-workspace=wide] .lock-screen>div:first-child{width:min(380px,90%)}
+ body[data-kay-workspace=wide] .cc-panel,body[data-kay-workspace=wide] .nc-panel{width:min(420px,100%);left:auto}
+ body[data-kay-workspace=wide] .spotlight{padding-left:calc((100% - 550px)/2);padding-right:calc((100% - 550px)/2)}
+}

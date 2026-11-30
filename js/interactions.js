@@ -1,144 +1,43 @@
-// ===== HORIZONTAL PAGE SWIPE (fixed - smooth, no fighting) =====
-(function() {
-  var psX = 0, psY = 0, psT = 0;
-  var psDragging = false;
-  var psDx = 0;
-  var SWIPE_THRESHOLD = 40;   // min px to commit page change
-  var SWIPE_VELOCITY  = 0.3;  // px/ms to fast-swipe even if short
-  var DIRECTION_LOCK  = 8;    // px to decide horizontal vs vertical
-
-  function getContainer() { return document.getElementById('homePages'); }
-  function getPhone()     { return document.getElementById('phone'); }
-
-  function isHomeActive() {
-    return !State.locked &&
-           document.getElementById('screen-home') &&
-           document.getElementById('screen-home').classList.contains('active') &&
-           !State.currentApp;
+// Single pointer gesture owner for home paging (touch, pen and mouse).
+(function(){
+  const pages=document.getElementById('homePages');
+  let drag=null, suppressUntil=0;
+  const active=()=>!State.locked&&!State.currentApp&&document.getElementById('screen-home').classList.contains('active')&&!document.querySelector('.kay-orbit.open,.spotlight.open,.control-center.open,.notif-center.open,.app-switcher.open,.app-library.open,.onboarding.open,.account-gate.open');
+  pages.addEventListener('pointerdown',e=>{
+    if(!active()||!e.isPrimary||e.button!==0||e.target.closest('input,textarea,select'))return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moving:false};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!active()){finish(e,true);return;}
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moving){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
+      if(Math.abs(dy)>=Math.abs(dx)){drag=null;return;}
+      drag.moving=true;pages.style.transition='none';
+    }
+    if(e.cancelable)e.preventDefault();
+    let pct=-State.homePage*100+dx/pages.getBoundingClientRect().width*100;
+    const min=-(State.totalPages-1)*100;
+    if(pct>0)pct*=.23;if(pct<min)pct=min+(pct-min)*.23;
+    pages.style.transform='translateX('+pct+'%)';
+  },{passive:false});
+  function finish(e,cancel=false){
+    if(!drag||drag.id!==e.pointerId)return;
+    const d=drag;drag=null;if(!d.moving)return;
+    suppressUntil=performance.now()+400;
+    const dx=e.clientX-d.x,dt=Math.max(1,performance.now()-d.t);
+    pages.style.transition='';
+    let next=State.homePage;
+    if(!cancel&&(Math.abs(dx)>45||(Math.abs(dx)>20&&Math.abs(dx)/dt>.4)))next+=dx<0?1:-1;
+    if(next>=State.totalPages&&typeof openAppLibrary==='function'){goToPage(State.totalPages-1);openAppLibrary();}
+    else goToPage(next);
   }
-
-  function applyDrag(dx) {
-    var c = getContainer(); if (!c) return;
-    var pct = -State.homePage * 100 + (dx / getPhone().offsetWidth) * 100;
-    // Clamp with rubber-band past edges
-    var minPct = -(State.totalPages - 1) * 100;
-    if (pct > 0)      pct = pct * 0.25;
-    if (pct < minPct) pct = minPct + (pct - minPct) * 0.25;
-    c.style.transition = 'none';
-    c.style.transform  = 'translateX(' + pct + '%)';
-  }
-
-  function snapTo(page) {
-    var c = getContainer(); if (!c) return;
-    page = Math.max(0, Math.min(State.totalPages - 1, page));
-    goToPage(page);
-    c.style.transition = 'transform 0.38s cubic-bezier(0.25,0.46,0.45,0.94)';
-    c.style.transform  = 'translateX(' + (-page * 100) + '%)';
-    setTimeout(function() { c.style.transition = ''; }, 400);
-  }
-
-  document.addEventListener('touchstart', function(e) {
-    if (!isHomeActive()) return;
-    psDragging = false;
-    psDx = 0;
-    psX = e.touches[0].clientX;
-    psY = e.touches[0].clientY;
-    psT = Date.now();
-  }, {passive: true});
-
-  document.addEventListener('touchmove', function(e) {
-    if (!isHomeActive()) return;
-    var dx = e.touches[0].clientX - psX;
-    var dy = e.touches[0].clientY - psY;
-
-    // Direction lock: only engage horizontal swipe if clearly horizontal
-    if (!psDragging) {
-      if (Math.abs(dx) < DIRECTION_LOCK && Math.abs(dy) < DIRECTION_LOCK) return;
-      if (Math.abs(dy) > Math.abs(dx)) return; // vertical scroll wins
-      // It's horizontal - but only if touch started in the middle zone
-      var phone = getPhone(); if (!phone) return;
-      var rect = phone.getBoundingClientRect();
-      var relY = psY - rect.top;
-      if (relY < 55 || relY > rect.height - 90) return; // don't steal from status/dock
-      psDragging = true;
-    }
-
-    if (!psDragging) return;
-    psDx = dx;
-    applyDrag(dx);
-  }, {passive: true});
-
-  document.addEventListener('touchend', function(e) {
-    if (!psDragging) { psDragging = false; return; }
-    psDragging = false;
-    var dx       = e.changedTouches[0].clientX - psX;
-    var dt       = Date.now() - psT;
-    var velocity = Math.abs(dx) / dt;
-    var isFlick  = velocity > SWIPE_VELOCITY;
-    var isEnough = Math.abs(dx) > SWIPE_THRESHOLD;
-
-    if ((isFlick || isEnough) && Math.abs(dx) > 20) {
-      if (dx < 0 && State.homePage < State.totalPages - 1) {
-        // Swiped left → next page
-        // If on last page and swiped left, open App Library
-        if (State.homePage === State.totalPages - 1) {
-          snapTo(State.homePage);
-          if (typeof openAppLibrary === 'function') openAppLibrary();
-        } else {
-          snapTo(State.homePage + 1);
-        }
-      } else if (dx > 0 && State.homePage > 0) {
-        snapTo(State.homePage - 1);
-      } else {
-        snapTo(State.homePage); // bounce back
-      }
-    } else {
-      snapTo(State.homePage); // too short - snap back
-    }
-  }, {passive: true});
-
-  // Desktop equivalent: laptop users should be able to drag between Home pages
-  // with a normal mouse or trackpad, not only with touch events.
-  document.addEventListener('mousedown', function(e) {
-    if (!isHomeActive() || e.button !== 0) return;
-    var phone = getPhone(); if (!phone) return;
-    var rect = phone.getBoundingClientRect();
-    if (e.clientY - rect.top < 55 || e.clientY - rect.top > rect.height - 90) return;
-    psDragging = false; psDx = 0; psX = e.clientX; psY = e.clientY; psT = Date.now();
-    document.body.classList.add('kay-mouse-dragging');
-  });
-  document.addEventListener('mousemove', function(e) {
-    if (!isHomeActive() || !psT) return;
-    var dx = e.clientX - psX, dy = e.clientY - psY;
-    if (!psDragging) {
-      if (Math.abs(dx) < DIRECTION_LOCK && Math.abs(dy) < DIRECTION_LOCK) return;
-      if (Math.abs(dy) > Math.abs(dx)) { psT = 0; return; }
-      psDragging = true;
-    }
-    psDx = dx; applyDrag(dx);
-  });
-  document.addEventListener('mouseup', function(e) {
-    if (!psT) return;
-    var dx = e.clientX - psX, dt = Math.max(1, Date.now() - psT);
-    psT = 0; document.body.classList.remove('kay-mouse-dragging');
-    if (!psDragging) return;
-    psDragging = false;
-    var isFlick = Math.abs(dx) / dt > SWIPE_VELOCITY, isEnough = Math.abs(dx) > SWIPE_THRESHOLD;
-    if ((isFlick || isEnough) && Math.abs(dx) > 20) {
-      if (dx < 0 && State.homePage < State.totalPages - 1) snapTo(State.homePage + 1);
-      else if (dx > 0 && State.homePage > 0) snapTo(State.homePage - 1);
-      else snapTo(State.homePage);
-    } else snapTo(State.homePage);
-  });
-
-  // Page dot clicks
-  document.addEventListener('click', function(e) {
-    if (e.target.classList.contains('page-dot')) {
-      goToPage(parseInt(e.target.dataset.page));
-    }
-  });
+  window.addEventListener('pointerup',e=>finish(e));
+  window.addEventListener('pointercancel',e=>finish(e,true));
+  pages.addEventListener('click',e=>{if(performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
+  document.getElementById('pageDots').addEventListener('click',e=>{const dot=e.target.closest('.page-dot');if(dot&&active())goToPage(Number(dot.dataset.page));});
 })();
-
 
 // ===== FILE INPUTS =====
 // ===== APP MANAGEMENT =====

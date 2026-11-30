@@ -287,9 +287,10 @@ function initHardwareButtons() {
 
   // Keyboard shortcuts for desktop
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp')   showVolume(10);
-    if (e.key === 'ArrowDown') showVolume(-10);
-    if (e.key === 'l' || e.key === 'L') { if (!State.locked) lockPhone(); else startUnlock(); }
+    if (e.defaultPrevented || e.target.closest('input,textarea,select,[contenteditable=true],button,[role=button]') || document.querySelector('.spotlight.open,.kay-orbit.open,.onboarding.open,.account-gate.open,.passcode-overlay.open')) return;
+    if (e.altKey && e.key === 'ArrowUp') showVolume(10);
+    if (e.altKey && e.key === 'ArrowDown') showVolume(-10);
+    if (e.altKey && e.key.toLowerCase() === 'l') { e.preventDefault(); if (!State.locked) lockPhone(); else startUnlock(); }
     if (e.key === 'Escape' && powerMenuOpen) closePowerMenu();
   });
 }
@@ -311,7 +312,6 @@ function init() {
   const defaultWallpaper='photo-1618005182384-a83a8bd57fbe';
   if(currentWallpaper && String(currentWallpaper).includes(defaultWallpaper))currentWallpaper='linear-gradient(145deg,#203b32,#0a2019 52%,#06120e)';
   if(typeof applyWallpaper==='function')applyWallpaper(currentWallpaper);
-  if (typeof applyWallpaper === 'function') applyWallpaper(currentWallpaper);
   if (window.KayExperience) KayExperience.init();
   updateWidgetPhotos();
   updateCameraThumbnail();
