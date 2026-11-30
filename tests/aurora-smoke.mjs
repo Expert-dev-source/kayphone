@@ -111,10 +111,13 @@ try {
  await context.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
  await page.goto('http://127.0.0.1:4173');
  await page.evaluate(()=>navigator.serviceWorker.ready);
+ await page.locator('#accountGate.open').waitFor({state:'hidden'});
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await context.setOffline(true);
  await page.reload();
  await page.locator('#kayOfflineNotice').waitFor({state:'visible'});
+ await page.locator('#accountGate.open').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>Supa.requiresAccount),false);
  await page.locator('#onboarding.open').waitFor({state:'visible'});
  await page.locator('#onboardingSkip').click();
  await page.locator('#faceIdContainer').click();
@@ -124,4 +127,13 @@ try {
  console.log('PASS offline shell');
 } catch(error){failed++;console.error('FAIL offline shell',error);}
 finally{await offlineBrowser.close();}
+// A configured deployment without a working auth SDK must fail closed.
+const gateBrowser=await chromium.launch();
+try{
+ const context=await gateBrowser.newContext({viewport:{width:390,height:844}});
+ await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!=='http://127.0.0.1:4173'||u.pathname==='/sw.js')return r.abort();if(u.pathname==='/js/config.js')return r.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={configured:true,requireAccount:true,SUPABASE_URL:"https://example.invalid"};'});return r.continue();});
+ const page=await context.newPage();await page.goto('http://127.0.0.1:4173');await page.locator('#accountGate.open').waitFor();await page.waitForFunction(()=>Supa.requiresAccount&&document.querySelector('#accountSubmit').disabled);
+ assert.equal(await page.evaluate(()=>Supa.canEnter()),false);await page.evaluate(()=>{State.locked=false;openApp('settings');openCC();openNotif();});
+ assert.equal(await page.locator('#view-settings.open,#controlCenter.open,#notifCenter.open').count(),0);console.log('PASS configured auth failure remains blocked');
+}catch(error){failed++;console.error('FAIL account gate',error);}finally{await gateBrowser.close();}
 if(failed)process.exitCode=1;
