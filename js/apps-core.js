@@ -93,7 +93,7 @@ Apps.messages = {
 async function renderMessages() {
   const list = document.getElementById('msgList');
   if (!list) return;
-  if (!Supa.isConfigured) {
+  if (!Supa.isConfigured || !Supa.getUser()) {
     list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--ios-text-secondary);">' +
       '<div style="font-size:40px;margin-bottom:10px;">💬</div>' +
       '<div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:6px;">Messages needs Supabase</div>' +
@@ -155,12 +155,14 @@ async function openChat(conversationId, roomName) {
   if (currentChatChannel) { Supa.messages.unsubscribe(currentChatChannel); currentChatChannel = null; }
   renderedMessageIds = new Set();
   const history = await Supa.messages.listMessages(conversationId);
+  if(!view.isConnected||State.currentChat!==conversationId)return;
   history.forEach(m => renderedMessageIds.add(m.id));
   paintChatMessages(history);
   currentChatChannel = Supa.messages.subscribe(conversationId, function(newMsg) {
     if (State.currentChat !== conversationId) return;
     appendChatMessage(newMsg);
   });
+  view.kayCleanup=()=>{if(currentChatChannel){Supa.messages.unsubscribe(currentChatChannel);currentChatChannel=null;}if(State.currentChat===conversationId)State.currentChat=null;};
 }
 
 function chatBubbleHtml(m) {
@@ -213,25 +215,17 @@ async function sendMessage() {
 // ===== SAFARI =====
 Apps.safari = {
   open: function() {
-    const view = getOrCreateView('safari', 'Safari',
-      '<div style="display:flex;gap:8px;padding:0 16px 12px;align-items:center;">' +
-        '<input type="text" id="browserUrl" placeholder="Search or enter address" value="google.com" style="flex:1;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 14px;color:#fff;font-size:14px;outline:none;">' +
-        '<button style="background:var(--ios-blue);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;" onclick="loadBrowser()">Go</button>' +
-      '</div>' +
-      '<iframe style="width:100%;height:calc(100% - 60px);border:none;background:#fff;" id="browserFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="https://www.google.com/webhp?igu=1"></iframe>'
-    );
-    setTimeout(() => view.classList.add('open'), 10);
-    State.currentApp = 'safari';
-  },
-  close: function() { const v = document.getElementById('view-safari'); if(v) v.classList.remove('open'); State.currentApp = null; }
+    return appViewOpen('safari','Kay Browser','<div class="utility-shell"><div class="utility-card"><small>KAY / BROWSE</small><b>Open a website</b><span>Search the web or enter an address. Sites open in a new browser tab because many websites block embedded browsing.</span><form id="kayBrowseForm"><input type="text" id="browserUrl" placeholder="Search or enter address" aria-label="Website or search" autocomplete="off"><button type="submit">Open website</button></form></div></div>');
+  },close:function(){safeCloseView('safari');}
 };
-function loadBrowser() {
-  const url = document.getElementById('browserUrl').value;
-  const frame = document.getElementById('browserFrame');
-  if (url.includes('.')) { frame.src = url.startsWith('http') ? url : 'https://' + url; }
-  else { frame.src = 'https://www.google.com/search?q=' + encodeURIComponent(url); }
+function loadBrowser(){
+ const input=document.getElementById('browserUrl'),raw=input?.value.trim();
+ if(!raw)return;
+ let url;
+ try{url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!['http:','https:'].includes(url.protocol)||!url.hostname.includes('.')||url.username||url.password)throw Error('Use search');}catch(_){url=new URL('https://www.google.com/search?q='+encodeURIComponent(raw));}
+ window.open(url.href,'_blank','noopener,noreferrer');
 }
-
+document.addEventListener('submit',e=>{if(e.target.id==='kayBrowseForm'){e.preventDefault();loadBrowser();}});
 // ===== MUSIC =====
 Apps.music = {
   open: function() {
@@ -415,7 +409,7 @@ async function renderGallery() {
   const grid = document.getElementById('galleryGrid');
   const countEl = document.getElementById('galleryCount');
   if (!grid) return;
-  if (!Supa.isConfigured) {
+  if (!Supa.isConfigured || !Supa.getUser()) {
     grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ios-text-secondary);"><div style="font-size:48px;margin-bottom:12px;">🖼️</div><div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Photos needs Supabase</div><div style="font-size:13px;">Connect Kay ID to access your cloud photos.</div></div>';
     if (countEl) countEl.textContent = '';
     return;
