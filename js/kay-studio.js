@@ -1,0 +1,99 @@
+/* Kay Studio: local source imports, validation, preview and installation. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const MAX=2*1024*1024,EXT=/\.(html?|tsx?|jsx?|css|json)$/i;
+const safeName=name=>String(name).replace(/[^\p{L}\p{N} ._()-]/gu,'').trim().slice(0,60)||'My App';
+let files=Object.create(null),entry='',busy=false;
+function normalize(path){
+ const s=String(path).replace(/\\/g,'/').replace(/^\.\//,'');
+ if(!s||s.startsWith('/')||s.split('/').some(p=>!p||p==='..'||p==='.'||p==='__proto__'||p==='constructor')||s.length>200)throw Error('Invalid project path: '+s);
+ return s;
+}
+function chooseEntry(){
+ const keys=Object.keys(files);
+ return ['src/main.tsx','src/main.jsx','src/index.tsx','src/index.jsx','main.tsx','main.jsx','index.tsx','index.jsx','App.tsx','App.jsx','src/App.tsx','src/App.jsx','index.html','main.ts','main.js','index.ts','index.js'].find(k=>keys.includes(k))||keys.find(k=>/\.(tsx?|jsx?|html?)$/i.test(k))||'';
+}
+function project(){
+ const path=normalize($('studioEntry').value);
+ if(!Object.hasOwn(files,path)||!/\.(tsx?|jsx?|html?)$/i.test(path))throw Error('Choose an HTML, JS, JSX, TS or TSX entry file.');
+ const text=JSON.stringify(files);
+ if(new Blob([text]).size>MAX)throw Error('Project exceeds 2 MB of source.');
+ return {version:1,kind:/\.html?$/i.test(path)?'html':'source',entry:path,files:{...files}};
+}
+function frameFor(p,container){
+ const frame=document.createElement('iframe');frame.title='Isolated app preview';frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');
+ frame.style.cssText='width:100%;height:100%;border:0;background:white;';
+ if(p.kind==='html'){
+  const doc=new DOMParser().parseFromString(p.files[p.entry],'text/html');
+  const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'";
+  doc.head.prepend(csp);frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;container.replaceChildren(frame);
+ }else{
+  let timer;
+  const cleanup=()=>{window.removeEventListener('message',ready);clearTimeout(timer);};
+  const ready=e=>{if(e.source!==frame.contentWindow||e.data?.type!=='kay:runtime-ready')return;cleanup();frame.contentWindow.postMessage({type:'kay:project',project:p},'*');};
+  window.addEventListener('message',ready);
+  timer=setTimeout(()=>{cleanup();if(frame.isConnected){container.replaceChildren();const error=document.createElement('p');error.className='studio-error';error.textContent='Runtime did not start. Check your connection and try again.';container.append(error);}},20000);
+  frame.src='runtime/index.html';container.replaceChildren(frame);
+ }
+ return frame;
+}
+function status(msg,error=false){const n=$('studioStatus');if(n){n.textContent=msg;n.classList.toggle('studio-error',error);}}
+function sync(){
+ const select=$('studioFiles'),editor=$('studioCode');if(!select||!editor)return;
+ const previous=select.value;select.replaceChildren();
+ for(const path of Object.keys(files)){const option=document.createElement('option');option.value=option.textContent=path;select.append(option);}
+ if(Object.hasOwn(files,previous))select.value=previous;
+ editor.value=files[select.value]||'';
+ $('studioEntry').value=entry;
+ status(Object.keys(files).length+' file(s) · local project');
+}
+function sample(){
+ files=Object.assign(Object.create(null),{'App.tsx':"import React, {useState} from 'react';\nimport './style.css';\nexport default function App(){\n  const [count,setCount]=useState<number>(0);\n  return <main><small>KAY STUDIO / 01</small><h1>Make it yours.</h1><p>A real React + TypeScript app.</p><button onClick={()=>setCount(count+1)}>Count {count}</button></main>;\n}",'style.css':'body{background:#101d19;color:#eaf5e8}main{padding:36px 24px}h1{font-size:40px;letter-spacing:-2px}button{background:#d6f68d;color:#142018;border:0;border-radius:14px;padding:15px;font-weight:700}'});entry='App.tsx';sync();
+}
+async function importFiles(list){
+ if(busy)return;busy=true;
+ try{
+  const selected=Array.from(list);if(!selected.length)return;
+  if(selected.length>80||selected.reduce((sum,f)=>sum+f.size,0)>MAX)throw Error('Choose up to 80 files and 2 MB total.');
+  const next=Object.create(null);
+  for(const f of selected){const path=normalize(f.webkitRelativePath||f.name);if(!EXT.test(path))continue;if(Object.hasOwn(next,path))throw Error('Duplicate file: '+path);next[path]=await f.text();}
+  if(!Object.keys(next).length)throw Error('No supported source files selected.');
+  const paths=Object.keys(next);
+  if(paths.every(p=>p.includes('/')&&p.split('/')[0]===paths[0].split('/')[0])){files=Object.create(null);for(const p of paths)files[p.slice(p.indexOf('/')+1)]=next[p];}else files=next;
+  entry=chooseEntry();sync();status('Imported. Choose an entry and preview.');
+ }catch(e){status(e.message,true);}finally{busy=false;}
+}
+function openStudio(){
+ if(State.locked)return;
+ const view=getOrCreateView('studio','Kay Studio','<div class="studio-shell"><header class="studio-hero"><span class="studio-eyebrow">DEVELOPER / WORKSPACE</span><h1>Build inside Kay.</h1><p>Import a project, edit its source, preview and install it on your home screen.</p><div class="studio-formats"><span>HTML</span><span>JS / JSX</span><span>TS / TSX</span><span>React</span></div></header><div class="studio-toolbar"><button id="studioImport" type="button">Import files</button><button id="studioFolder" type="button">Import folder</button><button id="studioSample" type="button">React sample</button><input type="file" id="studioFileInput" multiple accept=".html,.htm,.js,.jsx,.ts,.tsx,.css,.json" hidden><input type="file" id="studioFolderInput" webkitdirectory multiple hidden></div><label class="studio-label" for="studioName">App name</label><input id="studioName" class="studio-input" maxlength="60" value="My App"><label class="studio-label" for="studioEntry">Entry file</label><input id="studioEntry" class="studio-input" placeholder="src/main.tsx"><div class="studio-editorhead"><label for="studioFiles">Source</label><select id="studioFiles" aria-label="Source file"></select></div><textarea id="studioCode" spellcheck="false" autocapitalize="off" aria-label="Source editor"></textarea><div class="studio-toolbar"><button id="studioAdd" type="button">New file</button><button id="studioRun" type="button">Run preview</button><button id="studioInstall" type="button">Install</button></div><p id="studioStatus" role="status"></p><div class="studio-preview" id="studioPreview"><div class="studio-placeholder">Run your project to see it here.</div></div><p class="studio-foot">Local source only · sandboxed · React and relative imports supported. Server code, npm packages and API access are not available in this runtime.</p></div>');
+ view.classList.add('open');State.currentApp='studio';
+ $('studioImport').onclick=()=>$('studioFileInput').click();$('studioFolder').onclick=()=>$('studioFolderInput').click();
+ $('studioFileInput').onchange=e=>importFiles(e.target.files);$('studioFolderInput').onchange=e=>importFiles(e.target.files);
+ $('studioSample').onclick=sample;
+ $('studioFiles').onchange=()=>{$('studioCode').value=files[$('studioFiles').value]||'';};
+ $('studioCode').oninput=()=>{const path=$('studioFiles').value;if(path)files[path]=$('studioCode').value;};
+ $('studioEntry').oninput=()=>{entry=$('studioEntry').value;};
+ $('studioAdd').onclick=()=>{try{const raw=prompt('Relative filename, e.g. components/Card.tsx');if(!raw)return;const p=normalize(raw);if(!EXT.test(p)||Object.hasOwn(files,p))throw Error('Unsupported or duplicate filename.');files[p]='';if(!entry)entry=p;sync();$('studioFiles').value=p;$('studioCode').value='';}catch(e){status(e.message,true);}};
+ $('studioRun').onclick=()=>{try{frameFor(project(),$('studioPreview'));status('Preview started. Runtime errors appear inside the preview.');}catch(e){status(e.message,true);}};
+ $('studioInstall').onclick=async()=>{if(busy)return;busy=true;try{const p=project(),name=safeName($('studioName').value),id='app_'+(crypto.randomUUID?crypto.randomUUID():Date.now());
+  await saveAppToDB(id,JSON.stringify(p));const app={id,name,icon:'◈',bg:'#315a50',desc:p.kind==='source'?'Source project · '+p.entry:'Isolated HTML project',category:'Utilities',page:2,isCustom:true,version:'1.0.0',runtime:'kay-project-v1',badge:0};
+  storeApps.push(app);installedApps.push(app);saveData();renderHome();renderDock();status(name+' installed on Home.');}catch(e){status(e.message,true);}finally{busy=false;}};
+ if(!Object.keys(files).length)sample();else sync();
+}
+async function openIsolated(app){
+ const view=getOrCreateView(app.id,escapeHtml(app.name),'<div class="kay-custom-host" style="position:relative;height:100%;min-height:100%;"><p class="studio-placeholder">Loading isolated app…</p></div>');
+ view.classList.add('open');State.currentApp=app.id;
+ const host=view.querySelector('.kay-custom-host');
+ try{const raw=await loadAppFromDB(app.id);if(!raw)throw Error('App files are missing. Reimport from Kay Studio.');
+ if(!view.isConnected||!view.classList.contains('open')||State.locked)return;
+ const p=app.runtime==='kay-project-v1'?JSON.parse(raw):{kind:'html',entry:'index.html',files:{'index.html':raw}};
+ frameFor(p,host);
+ }catch(e){host.textContent=e.message;}
+}
+Apps.studio={open:openStudio,close:()=>safeCloseView('studio')};
+if(!installedApps.some(a=>a.id==='studio')){installedApps.push({id:'studio',name:'Kay Studio',icon:'◈',bg:'#315a50',page:2,badge:0});saveData();}
+window.openCustomApp=openIsolated;
+window.KayStudio={open:openStudio};
+new MutationObserver(records=>{for(const r of records){const el=r.target;if(el instanceof Element&&el.matches('.app-view')&&!el.classList.contains('open'))el.querySelectorAll('.kay-custom-host iframe,.studio-preview iframe').forEach(frame=>frame.remove());}}).observe($('appViews'),{subtree:true,attributes:true,attributeFilter:['class']});
+})();
