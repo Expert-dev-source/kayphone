@@ -382,9 +382,25 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 .kay-browser-hero{padding:22px 18px;border:1px solid var(--kay-line);border-radius:24px;background:radial-gradient(ellipse at right top,#456b53,transparent 75%),#162820}.kay-browser-mark{width:48px;height:48px;display:grid;place-items:center;background:var(--kay-acid);color:#14241a;border-radius:16px;margin-bottom:18px}.kay-browser-mark svg{width:32px;height:32px}.kay-browser-hero small{color:var(--kay-acid);letter-spacing:1.5px;font-weight:700;font-size:10px}.kay-browser-hero h2{font-size:clamp(26px,8vw,40px);letter-spacing:-.05em;margin:8px 0 18px}.kay-browser-hero form{display:grid;gap:10px}.kay-browser-hero input[name=address]{width:100%;padding:13px;border:1px solid var(--kay-line);background:#101d17;color:white;border-radius:12px}.kay-browser-hero button,.kay-browser-shortcuts a{padding:12px;border-radius:12px;border:1px solid var(--kay-line);background:#30483a;color:#edf6ed;font-weight:650}.kay-browser-hero button[type=submit]{background:var(--kay-acid);color:#14241a}.kay-browser-private{display:flex;gap:8px;align-items:center;font-size:12px;color:#b9cdc1}.kay-browser-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kay-browser-shortcuts a{text-decoration:none;text-align:center;overflow-wrap:anywhere}.kay-browser-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--kay-line)}.kay-browser-row a{flex:1;min-width:0;color:var(--kay-acid);overflow-wrap:anywhere}.kay-browser-row button{font-size:11px;padding:8px;background:#30483a;color:#edf6ed}.kay-browser-empty,[data-browser-status]{font-size:12px;color:#b9cdc1}
 
 /* Layout invariant: animations cannot expand a view outside the phone. */
-#appViews{position:absolute;inset:0;pointer-events:none;overflow:hidden;min-width:0;contain:layout paint}
+#appViews{position:absolute;inset:0;z-index:200;pointer-events:none;overflow:clip;min-width:0;contain:layout paint}
 #appViews>.app-view{box-sizing:border-box;left:0;right:0;width:auto;max-width:100%;min-width:0;transform-origin:var(--kay-origin,50% 50%);transition-timing-function:cubic-bezier(.2,.75,.25,1)}
 #appViews>.app-view.open:not([id^="sub_"]){transform:none;}
 #appViews>.app-view:not(.open){pointer-events:none;visibility:hidden}
+/* The shell is a fixed viewport, never a programmatically scrollable surface. */
+.phone,.home-screen-container,.wallpaper{overflow:clip}
+.screen:not(.active){visibility:hidden}
+.home-page{flex:0 0 100%;max-width:100%;overflow-x:hidden;overflow-y:auto}
+.home-page[inert]{visibility:hidden}
+.phone:has(#appViews>.app-view.open) #screen-home{pointer-events:none}
+
 .app-view-body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
 .kay-system-nav{touch-action:manipulation}
+
+/* Explicitly size the flex viewport: its min-content height must not grow to the launcher grid. */
+#screen-home{min-height:0;min-width:0;overflow:clip}
+#screen-home .home-screen-container{flex:1 1 0%;height:0;min-height:0;min-width:0;width:100%;overflow:clip}
+#homePages{height:100%;min-height:0;min-width:0}
+#homePages>.home-page{min-height:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;scroll-behavior:auto}
+#screen-home .page-dots{z-index:60}
+
+.kay-music-hero{display:grid;gap:14px;background:linear-gradient(145deg,#345445,#14221b);text-align:center}.kay-music-art{width:min(170px,58%);aspect-ratio:1;margin:0 auto;display:grid;place-items:center;border-radius:50%;background:#14241a;color:var(--kay-acid);box-shadow:0 14px 36px #0004}.kay-music-art svg{width:84%;height:84%;stroke-width:1.6}.kay-music-hero h2{overflow-wrap:anywhere;font-size:clamp(20px,5vw,28px)}.kay-music input[type=range]{width:100%;accent-color:var(--kay-acid)}.kay-music-hero [data-music-toggle]{background:var(--kay-acid);color:#17251b}.kay-file-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;font:inherit;font-size:13px}.kay-file-preview img{width:100%;max-height:300px;object-fit:contain}.kay-file-toolbar{display:grid;gap:10px}.kay-file-toolbar select{width:100%;min-width:0;padding:10px;color:inherit;background:#17291f;border:1px solid var(--kay-line);border-radius:10px}

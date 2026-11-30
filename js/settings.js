@@ -636,7 +636,7 @@ document.addEventListener('click', function(e) {
     const node=document.querySelector('[data-kay-storage]');if(navigator.storage?.estimate)navigator.storage.estimate().then(v=>{if(node)node.textContent=(v.usage/1048576).toFixed(2)+' MB used of approximately '+(v.quota/1048576).toFixed(0)+' MB available';}).catch(()=>{if(node)node.textContent='Estimate unavailable';});else if(node)node.textContent='Estimate unavailable';return;
   }
   if(action==='about'){simple('KayPhone OS','Kay OS 4 · Browser workspace. Hardware controls, native apps and biometric authentication are not provided by this web app.');return;}
-  if(action==='cleardata'){if(confirm('Erase locally stored KayPhone data and sign out? Cloud records remain in your account.')){Supa.signOutKay().finally(()=>{for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);try{indexedDB.deleteDatabase('KayPhoneApps');}catch{}location.reload();});}return;}
+  if(action==='cleardata'){if(confirm('Erase locally stored KayPhone data and sign out? Cloud records remain in your account.')){Supa.signOutKay().finally(async()=>{for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);try{await KayMusic.erase();}catch{alert('Music storage could not be erased. Close other KayPhone tabs and clear browser site data.');}try{indexedDB.deleteDatabase('KayPhoneApps');}catch{}location.reload();});}return;}
   const subPages = {
     wifi: 'Wi-Fi', bluetooth: 'Bluetooth', display: 'Display & Brightness',
     notifications: 'Notifications', sounds: 'Sounds & Haptics', privacy: 'Privacy & Security',

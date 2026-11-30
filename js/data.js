@@ -62,7 +62,7 @@ if (!currentWallpaper) currentWallpaper = 'linear-gradient(145deg,#203b32,#0a201
 // (js/apps-core.js).
 let videos; try { videos = JSON.parse(localStorage.getItem('kayv3_videos')||'[]'); } catch(e) { videos = []; }
 let storeApps; try { storeApps = JSON.parse(localStorage.getItem('kayv3_store')||'[]'); } catch(e) { storeApps = []; }
-let notifications; try { notifications = JSON.parse(localStorage.getItem('kayv3_notifs')||'[]'); } catch(e) { notifications = []; }
+let notifications=[];for(const app of installedApps)app.badge=0;try{localStorage.removeItem('kayv3_notifs');}catch{}
 
 // ===== UTILITIES =====
 function haptic(type='light') {
@@ -93,7 +93,7 @@ function saveData() {
     localStorage.setItem('kayv3_installed', JSON.stringify(stripHtml(installedApps)));
     localStorage.setItem('kayv3_wallpaper', currentWallpaper);
     localStorage.setItem('kayv3_store', JSON.stringify(stripHtml(storeApps)));
-    localStorage.setItem('kayv3_notifs', JSON.stringify(notifications));
+    // Notification history is scoped to the current in-memory session.
   } catch(e) {}
 }
 function safeCloseView(id) {

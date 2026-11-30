@@ -38,6 +38,7 @@ async function audit([label,engine,options]){
     await page.locator('.app-view.open,.assistant-view.open,.app-switcher.open').first().waitFor({state:'hidden'});
     await page.evaluate(appId=>{const app=installedApps.find(a=>a.id===appId);goToPage(app.page||0);},id);
     const icon=page.locator('.app-item[data-appid="'+id+'"]').first();
+    await icon.scrollIntoViewIfNeeded();
     await icon.click();
     const appId=id;
     const view=id==='assistant'?page.locator('#assistantView.open'):page.locator('#view-'+appId+'.open');
@@ -66,6 +67,15 @@ async function audit([label,engine,options]){
      await view.getByText('Layout test',{exact:true}).waitFor();
      await view.locator('[data-remove-note]').click();
     }
+    if(id==='music'){
+     const wav=Buffer.alloc(44+16000);wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40);
+     await view.locator('[data-music-import]').setInputFiles({name:'test-tone.wav',mimeType:'audio/wav',buffer:wav});
+     await view.locator('[data-music-list]').getByText('test-tone.wav',{exact:true}).waitFor();
+     await page.evaluate(()=>{goHome();openApp('music');});
+     await view.locator('[data-music-list]').getByText('test-tone.wav',{exact:true}).waitFor();
+     await view.locator('[data-music-search]').fill('missing');
+     await view.getByText('No matching tracks.',{exact:true}).waitFor();
+    }
     if(id==='maps')assert.ok((await view.locator('#kayMap').boundingBox()).height>=200,'Map surface collapsed');
     if(id==='camera'){assert.ok((await view.locator('#kayCameraVideo').boundingBox()).height>100,'Camera preview collapsed');assert.ok(await view.locator('#kayCameraCapture').isDisabled());await view.locator('#kayEnableCamera').waitFor();}
     if(id==='settings'){
@@ -89,7 +99,7 @@ async function audit([label,engine,options]){
     passed++;
     console.log('PASS '+label+' '+id);
    }catch(e){
-    failures.push(id+': '+e.message.split('\n')[0]);
+    failures.push(id+': '+e.message.slice(0,2000));
     await page.screenshot({path:'test-artifacts/apps/'+label+'-'+id+'-FAIL.png'}).catch(()=>{});
     await page.evaluate(()=>{closeAssistant();goHome();}).catch(()=>{});
    }

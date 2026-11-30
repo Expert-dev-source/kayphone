@@ -19,6 +19,7 @@ function renderHome() {
     const pageApps = installedApps.filter(a => a.page === p && !a.dock);
     grid.innerHTML = pageApps.map(app => buildAppHTML(app)).join('');
   }
+  syncHomePages();
 }
 
 function renderDock() {
@@ -54,11 +55,16 @@ document.addEventListener('click', function(e) {
   openApp(id);
 }); // bubbling phase - safer
 
+function syncHomePages(){
+  document.querySelectorAll('.home-page').forEach((el,i)=>{el.inert=i!==State.homePage;el.setAttribute('aria-hidden',String(i!==State.homePage));});
+}
 function goToPage(page) {
   page = Math.max(0, Math.min(State.totalPages - 1, page));
   State.homePage = page;
+  syncHomePages();
   var c = document.getElementById('homePages');
   if (c) c.style.transform = 'translateX(-' + page * 100 + '%)';
+  const active=document.querySelectorAll('.home-page')[page];if(active)active.scrollLeft=0;
   document.querySelectorAll('.page-dot').forEach(function(d, i) {
     d.classList.toggle('active', i === page);
   });
@@ -68,6 +74,7 @@ function goToPage(page) {
 function launchApp(e, id) { openApp(id); }
 function openApp(id) {
   if (State.locked || !window.requireKayAccount?.()) return;
+  const phone=document.getElementById('phone');phone.scrollLeft=0;phone.scrollTop=0;
   var app = [...installedApps, ...storeApps].find(function(a) { return a.id === id; });
   if (!app) return;
   State.openApps = State.openApps.filter(a => a.id !== id);
@@ -88,6 +95,7 @@ function openApp(id) {
   } else {
     showToast('📱', 'Opening ' + app.name);
   }
+  window.KaySession?.read(id);
   app.badge = 0;
   renderHome();
   renderDock();
@@ -95,6 +103,7 @@ function openApp(id) {
 }
 function goHome() {
   if (State.locked || !window.requireKayAccount?.()) return;
+  const phone=document.getElementById('phone');phone.scrollLeft=0;phone.scrollTop=0;
   if (typeof closeAssistant === 'function') closeAssistant();
   haptic('light');
   // Close immediately in state; CSS owns the transition, avoiding stale timers.
@@ -151,7 +160,7 @@ function renderSwitcher() {
       '</div>' +
       '<div class="switcher-card-info">' +
         '<div class="switcher-card-icon" style="background:' + app.bg + ';">' + app.icon + '</div>' +
-        '<div style="flex:1;"><div class="switcher-card-name">' + app.name + '</div>' +
+        '<div style="flex:1;"><div class="switcher-card-name">' + escapeHtml(app.name) + '</div>' +
         '<div style="font-size:11px;color:var(--ios-text-secondary);">' + 'Open again' + '</div></div>' +
       '</div>' +
     '</div>';

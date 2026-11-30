@@ -15,21 +15,23 @@ module.exports=async function(req,res){
  if(raw.length>12000||!raw.startsWith('/')||raw.startsWith('//')||raw.includes('\\')||/%2f|%5c|%2e/i.test(raw.split('?')[0]))return fail(400,'Invalid request path.');
  let target;try{target=new URL(raw,base);if(target.origin!==base.origin||target.hash)throw Error();}catch{return fail(400,'Invalid request path.');}
  const p=target.pathname;
- const auth=/^\/auth\/v1\/(?:signup|token|user|logout|verify|recover|resend|otp|settings)$/.test(p);
+ const auth=/^\/auth\/v1\/(?:signup|token|user|logout|verify|settings)$/.test(p);
  const rest=/^\/rest\/v1\/(?:profiles|social_profiles|social_posts|social_likes|social_comments|social_follows|notes|reminders|calendar_events|voice_memos|conversations|messages|kay_direct_messages)$/.test(p);
  const storage=/^\/storage\/v1\/object\/(?:(?:list|sign|authenticated)\/)?(?:photos|voice-memos|files|kay-social-media)(?:\/[^?#]*)?$/.test(p);
  if(!auth&&!rest&&!storage)return fail(404,'Unsupported Kay service request.');
+ if(auth){const route=p.split('/').pop();const allowed={signup:['POST'],token:['POST'],user:['GET','PUT'],logout:['POST'],verify:['POST'],settings:['GET']};if(!allowed[route].includes(method))return fail(405,'Method not allowed.');}
  const headers=new Headers();
  for(const name of ['content-type','accept','prefer','range','range-unit','accept-profile','content-profile','x-upsert','cache-control','x-client-info'])if(req.headers[name])headers.set(name,String(req.headers[name]));
  headers.set('apikey',key);
  const token=String(req.headers.authorization||'');
- if(/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))headers.set('Authorization',token);
+ const hasToken=/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)&&token.length<8192;
+ if(hasToken)headers.set('Authorization',token);
  else if(!key.startsWith('sb_publishable_'))headers.set('Authorization','Bearer '+key);
- if(!auth&&!headers.has('Authorization')&&key.startsWith('sb_publishable_'))return fail(401,'Sign in with Kay ID.');
+ if((!auth||p.endsWith('/user')||p.endsWith('/logout'))&&!hasToken)return fail(401,'Sign in with Kay ID.');
  try{
   let body;
   if(method!=='GET'&&method!=='HEAD'){
-   const max=4*1024*1024+65536;
+   const max=auth?16384:4*1024*1024+65536;
    if(Number(req.headers['content-length']||0)>max)return fail(413,'Uploads through KayPhone are limited to 4 MB.');
    const chunks=[];let total=0;
    for await(const chunk of req){const buf=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);total+=buf.length;if(total>max)return fail(413,'Request too large.');chunks.push(buf);}

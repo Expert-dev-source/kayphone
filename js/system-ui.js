@@ -73,26 +73,22 @@ function renderNotifications() {
   for (const [app, notifs] of Object.entries(groups)) {
     html += '<div class="notif-group"><div class="notif-group-header">' + escapeHtml(app) + '</div>';
     html += notifs.map(n =>
-      '<div class="notif-item" data-notifid="' + escapeAttr(n.id) + '">' +
-        '<div class="notif-icon" style="background:' + escapeAttr(n.iconBg || 'var(--ios-blue)') + ';">' + escapeHtml(n.icon || '🔔') + '</div>' +
+      '<div class="notif-item '+(n.read?'is-read':'')+'" data-notifid="' + escapeAttr(n.id) + '">' +
+        '<div class="notif-icon" style="background:' + 'var(--ios-gray4)' + ';">' + escapeHtml(n.icon || '🔔') + '</div>' +
         '<div class="notif-content"><div class="notif-title">' + escapeHtml(n.title || '') + '</div>' +
-        '<div class="notif-body">' + escapeHtml(n.body || '') + '</div><div class="notif-time">' + escapeHtml(n.time || '') + '</div></div>' +
+        '<div class="notif-body">' + escapeHtml(n.body || '') + '</div><div class="notif-time">' + escapeHtml(n.createdAt?new Date(n.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'') + '</div></div>' +
       '</div>'
     ).join('');
     html += '</div>';
   }
   list.innerHTML = html;
 }
-function clearNotifications() { notifications = []; saveData(); renderNotifications(); }
+function clearNotifications() { if(window.KaySession)KaySession.clear();else notifications=[];renderNotifications(); }
 function handleNotif(id) {
   const notif = notifications.find(n => n.id === id);
   if (notif && notif.action) { closeNotif(); openApp(notif.action); }
 }
-function addNotification(app, title, body, action, icon, iconBg) {
-  notifications.unshift({id:Date.now().toString(), app, title, body, time:'Just now', action, icon, iconBg});
-  if (notifications.length > 20) notifications.pop();
-  saveData();
-}
+function addNotification(app,title,body,action,icon){window.KaySession?.notify(app,title,body,action,icon);}
 
 // ===== PASSCODE =====
 function showPasscode() { showLockPasscode(); }
@@ -150,6 +146,7 @@ async function updateWeather() {
     const {lat,lon}=State.weatherData.kayLocation;
     const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto');
     const data = await res.json();
+    if(!KayCapabilities.allowed('location')||State.weatherData?.kayLocation?.lat!==lat||State.weatherData?.kayLocation?.lon!==lon)return;
     State.weatherData = {...data,kayLocation:{lat,lon}};
     const temp = Math.round(data.current.temperature_2m);
     const cond = getWeatherCondition(data.current.weather_code);
