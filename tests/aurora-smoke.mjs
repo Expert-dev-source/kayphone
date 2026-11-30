@@ -90,4 +90,25 @@ for(const [name,engine,options] of scenarios){
   }catch(error){failed++;console.error('FAIL '+name,error);}
   finally{await browser.close();}
 }
+// Isolated shell-only offline check with real service worker, no account credentials.
+const offlineBrowser=await chromium.launch({headless:true});
+try {
+ const context=await offlineBrowser.newContext({viewport:{width:390,height:844}});
+ const page=await context.newPage();page.setDefaultTimeout(15000);
+ await context.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
+ await page.goto('http://127.0.0.1:4173');
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);
+ await page.reload();
+ await page.locator('#kayOfflineNotice').waitFor({state:'visible'});
+ await page.locator('#onboarding.open').waitFor({state:'visible'});
+ await page.locator('#onboardingSkip').click();
+ await page.locator('#faceIdContainer').click();
+ await page.locator('#passcodeOverlay.open').waitFor();
+ for(const digit of '123456')await page.locator('.passcode-key[onclick="enterPasscode(\''+digit+'\')"]').click();
+ await page.locator('#screen-home.active').waitFor();
+ console.log('PASS offline shell');
+} catch(error){failed++;console.error('FAIL offline shell',error);}
+finally{await offlineBrowser.close();}
 if(failed)process.exitCode=1;
