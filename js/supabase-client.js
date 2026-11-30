@@ -102,8 +102,16 @@ const Supa = (function () {
   async function signInKay(email,password){
     if(!client)return {error:new Error('Kay ID service is not configured.')};
     const address=String(email||'').trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter your registered email address.')};
-    const result=await client.auth.signInWithPassword({email:address,password});
+    let result;
+    if(address.includes('@')){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return {error:new Error('Enter your registered email address.')};
+      result=await client.auth.signInWithPassword({email:address,password});
+    }else{
+      if(!validKayId(address))return {error:new Error('Enter a valid Kay ID.')};
+      const response=await fetch('/api/kay-id-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kayId:cleanKayId(address),password}),cache:'no-store'});
+      const data=await response.json().catch(()=>({}));if(!response.ok||!data.access_token||!data.refresh_token)return {error:new Error(data.error||'Kay ID sign-in unavailable. Try email sign-in.')};
+      result=await client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+    }
     if(result.error)return result;
     currentUser=result.data.user;
     try{await ensureProfile();return result;}
@@ -363,7 +371,7 @@ const Supa = (function () {
       const response=await fetch('/api/kay-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(40000)});
       const result=await response.json().catch(()=>({}));if(!response.ok||typeof result.answer!=='string')throw Error(result.error||'Cloud AI is not available.');return result.answer;
     },
-    isConfigured: isConfigured,
+    isConfigured: !!client,
     requiresAccount: requiresAccount,
     canEnter: ()=>!requiresAccount || (!!currentUser && profileReady && !currentUser.is_anonymous),
     init: init,
