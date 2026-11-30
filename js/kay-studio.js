@@ -5,6 +5,10 @@ const $=id=>document.getElementById(id);
 const MAX=2*1024*1024,EXT=/\.(html?|tsx?|jsx?|css|json)$/i;
 const safeName=name=>String(name).replace(/[^\p{L}\p{N} ._()-]/gu,'').trim().slice(0,60)||'My App';
 let files=Object.create(null),entry='',busy=false;
+let draftName='My App', draftTimer;
+try {const draft=JSON.parse(localStorage.getItem('kayos_studio_draft_v1')||'null');if(draft&&draft.files&&typeof draft.entry==='string'&&JSON.stringify(draft.files).length<=MAX){files=Object.assign(Object.create(null),draft.files);entry=draft.entry;draftName=safeName(draft.name);}}catch(_){}
+function saveDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem('kayos_studio_draft_v1',JSON.stringify({files,entry,name:draftName}));}catch(_){status('Draft storage full. Export ZIP to keep your work.',true);}},250);}
+function downloadZip(){try{const p=project(),url=URL.createObjectURL(KayZip.write(p.files));const a=document.createElement('a');a.href=url;a.download=safeName($('studioName').value)+'.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);status('Project exported.');}catch(e){status(e.message,true);}}
 function normalize(path){
  const s=String(path).replace(/\\/g,'/').replace(/^\.\//,'');
  if(!s||s.startsWith('/')||s.split('/').some(p=>!p||p==='..'||p==='.'||p==='__proto__'||p==='constructor')||s.length>200)throw Error('Invalid project path: '+s);
@@ -46,7 +50,7 @@ function sync(){
  if(Object.hasOwn(files,previous))select.value=previous;
  editor.value=files[select.value]||'';
  $('studioEntry').value=entry;
- status(Object.keys(files).length+' file(s) · local project');
+ status(Object.keys(files).length+' file(s) · local project');saveDraft();
 }
 function sample(){
  files=Object.assign(Object.create(null),{'App.tsx':"import React, {useState} from 'react';\nimport './style.css';\nexport default function App(){\n  const [count,setCount]=useState<number>(0);\n  return <main><small>KAY STUDIO / 01</small><h1>Make it yours.</h1><p>A real React + TypeScript app.</p><button onClick={()=>setCount(count+1)}>Count {count}</button></main>;\n}",'style.css':'body{background:#101d19;color:#eaf5e8}main{padding:36px 24px}h1{font-size:40px;letter-spacing:-2px}button{background:#d6f68d;color:#142018;border:0;border-radius:14px;padding:15px;font-weight:700}'});entry='App.tsx';sync();
@@ -55,9 +59,10 @@ async function importFiles(list){
  if(busy)return;busy=true;
  try{
   const selected=Array.from(list);if(!selected.length)return;
+  if(selected.length===1&&/\.zip$/i.test(selected[0].name)){if(selected[0].size>MAX*4)throw Error('ZIP exceeds 8 MB.');files=await KayZip.read(await selected[0].arrayBuffer());entry=chooseEntry();sync();status('ZIP imported. Choose an entry and preview.');return;}
   if(selected.length>80||selected.reduce((sum,f)=>sum+f.size,0)>MAX)throw Error('Choose up to 80 files and 2 MB total.');
   const next=Object.create(null);
-  for(const f of selected){const path=normalize(f.webkitRelativePath||f.name);if(!EXT.test(path))continue;if(Object.hasOwn(next,path))throw Error('Duplicate file: '+path);next[path]=await f.text();}
+  for(const f of selected){const path=normalize(f.webkitRelativePath||f.name);if(!EXT.test(path)||/(^|\/)(node_modules|\.git|\.next|dist|build)(\/|$)/.test(path))continue;if(Object.hasOwn(next,path))throw Error('Duplicate file: '+path);next[path]=await f.text();}
   if(!Object.keys(next).length)throw Error('No supported source files selected.');
   const paths=Object.keys(next);
   if(paths.every(p=>p.includes('/')&&p.split('/')[0]===paths[0].split('/')[0])){files=Object.create(null);for(const p of paths)files[p.slice(p.indexOf('/')+1)]=next[p];}else files=next;
@@ -66,14 +71,15 @@ async function importFiles(list){
 }
 function openStudio(){
  if(State.locked)return;
- const view=getOrCreateView('studio','Kay Studio','<div class="studio-shell"><header class="studio-hero"><span class="studio-eyebrow">DEVELOPER / WORKSPACE</span><h1>Build inside Kay.</h1><p>Import a project, edit its source, preview and install it on your home screen.</p><div class="studio-formats"><span>HTML</span><span>JS / JSX</span><span>TS / TSX</span><span>React</span></div></header><div class="studio-toolbar"><button id="studioImport" type="button">Import files</button><button id="studioFolder" type="button">Import folder</button><button id="studioSample" type="button">React sample</button><input type="file" id="studioFileInput" multiple accept=".html,.htm,.js,.jsx,.ts,.tsx,.css,.json" hidden><input type="file" id="studioFolderInput" webkitdirectory multiple hidden></div><label class="studio-label" for="studioName">App name</label><input id="studioName" class="studio-input" maxlength="60" value="My App"><label class="studio-label" for="studioEntry">Entry file</label><input id="studioEntry" class="studio-input" placeholder="src/main.tsx"><div class="studio-editorhead"><label for="studioFiles">Source</label><select id="studioFiles" aria-label="Source file"></select></div><textarea id="studioCode" spellcheck="false" autocapitalize="off" aria-label="Source editor"></textarea><div class="studio-toolbar"><button id="studioAdd" type="button">New file</button><button id="studioRun" type="button">Run preview</button><button id="studioInstall" type="button">Install</button></div><p id="studioStatus" role="status"></p><div class="studio-preview" id="studioPreview"><div class="studio-placeholder">Run your project to see it here.</div></div><p class="studio-foot">Local source only · sandboxed · React and relative imports supported. Server code, npm packages and API access are not available in this runtime.</p></div>');
+ const view=getOrCreateView('studio','Kay Studio','<div class="studio-shell"><header class="studio-hero"><span class="studio-eyebrow">DEVELOPER / WORKSPACE</span><h1>Build inside Kay.</h1><p>Import a project, edit its source, preview and install it on your home screen.</p><div class="studio-formats"><span>HTML</span><span>JS / JSX</span><span>TS / TSX</span><span>React</span></div></header><div class="studio-toolbar"><button id="studioImport" type="button">Import files / ZIP</button><button id="studioFolder" type="button">Import folder</button><button id="studioSample" type="button">React sample</button><button id="studioExport" type="button">Export ZIP</button><input type="file" id="studioFileInput" multiple accept=".html,.htm,.js,.jsx,.ts,.tsx,.css,.json,.zip" hidden><input type="file" id="studioFolderInput" webkitdirectory multiple hidden></div><label class="studio-label" for="studioName">App name</label><input id="studioName" class="studio-input" maxlength="60" value="My App"><label class="studio-label" for="studioEntry">Entry file</label><input id="studioEntry" class="studio-input" placeholder="src/main.tsx"><div class="studio-editorhead"><label for="studioFiles">Source</label><select id="studioFiles" aria-label="Source file"></select></div><textarea id="studioCode" spellcheck="false" autocapitalize="off" aria-label="Source editor"></textarea><div class="studio-toolbar"><button id="studioAdd" type="button">New file</button><button id="studioRun" type="button">Run preview</button><button id="studioInstall" type="button">Install</button></div><p id="studioStatus" role="status"></p><div class="studio-preview" id="studioPreview"><div class="studio-placeholder">Run your project to see it here.</div></div><p class="studio-foot">Local source only · sandboxed · React and relative imports supported. Server code, npm packages and API access are not available in this runtime.</p></div>');
  view.classList.add('open');State.currentApp='studio';
  $('studioImport').onclick=()=>$('studioFileInput').click();$('studioFolder').onclick=()=>$('studioFolderInput').click();
  $('studioFileInput').onchange=e=>importFiles(e.target.files);$('studioFolderInput').onchange=e=>importFiles(e.target.files);
- $('studioSample').onclick=sample;
+ $('studioSample').onclick=sample;$('studioExport').onclick=downloadZip;
+ $('studioName').value=draftName;$('studioName').oninput=()=>{draftName=$('studioName').value;saveDraft();};
  $('studioFiles').onchange=()=>{$('studioCode').value=files[$('studioFiles').value]||'';};
- $('studioCode').oninput=()=>{const path=$('studioFiles').value;if(path)files[path]=$('studioCode').value;};
- $('studioEntry').oninput=()=>{entry=$('studioEntry').value;};
+ $('studioCode').oninput=()=>{const path=$('studioFiles').value;if(path){files[path]=$('studioCode').value;saveDraft();}};
+ $('studioEntry').oninput=()=>{entry=$('studioEntry').value;saveDraft();};
  $('studioAdd').onclick=()=>{try{const raw=prompt('Relative filename, e.g. components/Card.tsx');if(!raw)return;const p=normalize(raw);if(!EXT.test(p)||Object.hasOwn(files,p))throw Error('Unsupported or duplicate filename.');files[p]='';if(!entry)entry=p;sync();$('studioFiles').value=p;$('studioCode').value='';}catch(e){status(e.message,true);}};
  $('studioRun').onclick=()=>{try{frameFor(project(),$('studioPreview'));status('Preview started. Runtime errors appear inside the preview.');}catch(e){status(e.message,true);}};
  $('studioInstall').onclick=async()=>{if(busy)return;busy=true;try{const p=project(),name=safeName($('studioName').value),id='app_'+(crypto.randomUUID?crypto.randomUUID():Date.now());
