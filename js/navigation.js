@@ -1,6 +1,7 @@
 // ===== SUB-PAGE NAVIGATION SYSTEM =====
 // Opens a sliding sub-page within any app view
 function openSubPage(title, html, parentId) {
+  if(!window.requireKayAccount?.())return;
   const id = 'sub_' + Date.now();
   const page = document.createElement('div');
   page.id = id;
