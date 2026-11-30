@@ -618,6 +618,11 @@ document.addEventListener('click', function(e) {
   if (!action) return;
   e.stopPropagation();
 
+  if(action==='display'){
+    openSubPage('Display & brightness','<div class="utility-shell"><div class="utility-card"><b>Workspace brightness</b><span>Dims KayPhone only, not your actual display.</span><label class="kay-field"><span>Brightness</span><input type="range" min="40" max="100" data-kay-brightness></label></div><div class="utility-card"><b>Motion and themes</b><span>Use Customize on Home to adjust icon sizes, colors, wallpapers and motion.</span></div></div>','Settings');
+    const input=document.querySelector('[data-kay-brightness]');input.value=localStorage.getItem('kay_brightness_v1')||'100';input.oninput=()=>{localStorage.setItem('kay_brightness_v1',input.value);document.getElementById('phone').style.filter='brightness('+Number(input.value)/100+')';};return;
+  }
+  if(action==='homescreen'){goHome();document.querySelector('.kay-orbit-launch')?.click();return;}
   if(action==='privacy'){KayCapabilities.privacy();return;}
   if(action==='wellbeing'){KayCapabilities.wellbeing();return;}
   if(action==='customize'){goHome();document.querySelector('.kay-orbit-launch')?.click();return;}
