@@ -371,3 +371,6 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 .kay-clock-grid strong{display:block;font-size:20px;margin-top:5px}
 .kay-clock-grid small{font-size:11px;color:#b9ccbf}
 .kay-timer-display{font:500 clamp(28px,10vw,50px)/1.15 ui-monospace,monospace;color:var(--kay-acid)}
+
+#kayCloudAI{min-height:44px;max-width:94px;flex:0 0 auto;padding:7px 8px;border:1px solid var(--kay-line);border-radius:12px;background:var(--kay-acid);color:#14241a;font-size:11px;font-weight:700}#kayCloudAI:disabled{opacity:.5}
+.utility-card [hidden],.utility-card[hidden]{display:none!important}
