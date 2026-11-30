@@ -231,8 +231,14 @@ Kay Studio supports importing individual source files or a folder, editing files
 | JSX / TSX | React 18 components or an explicit ReactDOM root |
 | CSS / JSON | Relative imports from source modules |
 
-The runtime transpiles TypeScript syntax but does not perform TypeScript type checking. It supports React, ReactDOM and relative JS/JSX/TS/TSX/CSS/JSON imports; npm installation, arbitrary package dependencies, Vite/Next.js build pipelines, ZIP import, backend processes and external API access are not supported. Select a source entry such as `src/main.tsx` or `App.tsx` rather than a Vite HTML bootstrap file. Source imports are limited to 80 files and 2 MB. React/Babel dependencies are version-pinned and fetched from jsDelivr when a source app runs.
+The runtime transpiles TypeScript syntax but does not perform TypeScript type checking. It supports React, ReactDOM and relative JS/JSX/TS/TSX/CSS/JSON imports; automatic npm installation, arbitrary remote package dependencies, Vite/Next.js build pipelines, backend processes and external API access are not supported. Select a source entry such as `src/main.tsx` or `App.tsx` rather than a Vite HTML bootstrap file. Source imports are limited to 80 files and 2 MB. ZIP archives up to 8 MB can be imported and exported; compressed archives require browser support for raw DEFLATE decompression. Export uses uncompressed ZIP for compatibility. Drafts are automatically saved locally. React/Babel dependencies are version-pinned and fetched from jsDelivr when a source app runs.
 
 All custom apps, including previously uploaded HTML, now run in an opaque-origin sandbox without same-origin access, device permissions or the old fake Firebase adapter. Older HTML apps that rely on remote scripts, persistent storage or APIs may need changes. Installed apps remain local in IndexedDB, and the runtime does not grant access to Kay ID credentials.
 
-The Aurora smoke workflow uses seven browser/viewport scenarios and exercises the React/TSX sample, state changes, installation and launch. Verify the actual run result before release.
+The Aurora smoke workflow uses seven browser/viewport scenarios and exercises a ZIP-imported React/TSX project, vendored dependency, state changes, installation and launch, plus a Chromium offline shell check. Verify the actual run result before release.
+
+### Local dependencies and offline shell
+
+For browser-compatible packages that you have already downloaded, place their source under `vendor/` and add `kay.dependencies.json` at the project root, e.g. `{"my-math":"vendor/math.ts"}`. Imports such as `import { add } from 'my-math'` then resolve locally. This is not a complete npm package manager; packages that require Node APIs, build plugins or missing transitive dependencies cannot run as-is.
+
+The installable shell uses a versioned service worker cache containing only public static UI files, not configuration, accounts, cloud responses, or user records. Once cached, local shell features can reopen offline. React/TypeScript runtime CDN dependencies, cloud apps and maps still require connectivity. Bump the service worker cache version on shell releases. An offline badge indicates network status. The device passcode remains a local UI lock rather than hardware-grade security.
