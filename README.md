@@ -91,13 +91,13 @@ KayPhone is a static site with no build step.
 5. Leave the framework preset as **Other** or **Static HTML**.
 6. Before testing the site, open the deployment URL followed by `/css/style.css`. It must show CSS text, not a 404 page. Also test `/js/data.js`.
 7. Deploy.
-8. Configure `js/config.js` in the repository with your Supabase URL and anon public key, then push a new commit when you change it.
+8. In Vercel Project Settings → Environment Variables, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then redeploy. The build generates `dist/js/config.js`; never commit real credentials.
 
 Every push to the connected GitHub branch triggers a new Vercel deployment.
 
 The repository includes `vercel.json` for the static project root. If the live page appears as unstyled text and the browser console reports `/css/style.css` or `/js/*.js` as 404, the Vercel **Root Directory** is wrong; set it to `kayphone`, redeploy, and purge the browser cache.
 
-> Vercel environment variables named `SUPABASE_URL` and `SUPABASE_ANON_KEY` do not automatically appear in this plain static browser app. The current implementation reads `window.KAYPHONE_CONFIG` from `js/config.js`. A future build step can inject environment variables if you want to keep configuration out of source files.
+Vercel runs `node scripts/build.mjs` and serves `dist`. Both variables are required for cloud mode; legacy `SUPABASE_ANON_KEY` is accepted. Secret/service-role keys are rejected. With neither variable set, the build uses local mode. For local static development, copy `js/config.example.js` to the ignored `js/config.js`.
 
 ## Home screen map
 
