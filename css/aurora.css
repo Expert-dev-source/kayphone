@@ -528,3 +528,32 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 }
 body[data-kay-motion="off"] #screen-home.kay-waking *,body[data-kay-motion="off"] #screen-lock.active *,body[data-kay-motion="off"] .account-gate.open .account-card,body[data-kay-motion="off"] .onboarding-card{animation:none!important}
 body[data-kay-motion="off"] .home-pages{will-change:auto}
+.app-library{z-index:340;padding:calc(var(--kay-top) + 44px) 16px calc(var(--kay-bottom) + 86px);background:linear-gradient(180deg,rgba(10,24,19,.88),rgba(7,17,13,.94));backdrop-filter:blur(34px) saturate(1.25);-webkit-backdrop-filter:blur(34px) saturate(1.25)}
+.kay-shelf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 2px 14px}
+.kay-shelf-kicker{font-size:10px;font-weight:800;letter-spacing:.22em;color:var(--kay-acid)}
+.kay-shelf-title{margin-top:5px;font-size:25px;line-height:1.05;font-weight:750;letter-spacing:-.03em;color:var(--kay-paper)}
+.kay-shelf-count{flex:0 0 auto;padding:6px 10px;border:1px solid var(--kay-line);border-radius:999px;background:rgba(214,246,141,.09);color:var(--kay-acid);font-size:11px;font-weight:750}
+.app-library .library-search{margin:0 0 16px;padding:0 8px 0 15px;min-height:50px;border:1px solid var(--kay-line);border-radius:17px;background:rgba(244,248,241,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--kay-acid);transition:border-color var(--kay-shift),background var(--kay-shift)}
+.app-library .library-search:focus-within{border-color:rgba(214,246,141,.65);background:rgba(244,248,241,.13)}
+.app-library .library-search span{font-size:21px;line-height:1}
+.app-library .library-search input{min-width:0;font:inherit;color:var(--kay-paper)}
+.app-library .library-search input::placeholder{color:rgba(244,248,241,.48)}
+.app-library .library-search input::-webkit-search-cancel-button{display:none}
+.kay-shelf-clear{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:50%;background:rgba(244,248,241,.13);color:var(--kay-paper);font-size:20px;line-height:1;cursor:pointer;transition:transform var(--kay-tap) var(--kay-press),background var(--kay-shift)}
+.kay-shelf-clear:active{transform:scale(.88);background:rgba(214,246,141,.28)}
+.app-library .library-grid{display:block;flex:1;min-height:0;overflow-y:auto;padding:2px 0 10px;scrollbar-width:none;overscroll-behavior:contain}
+.app-library .library-grid::-webkit-scrollbar{display:none}
+.kay-shelf{margin:0 0 12px;padding:14px 12px 10px;border:1px solid var(--kay-line);border-radius:24px;background:linear-gradient(160deg,rgba(244,248,241,.09),rgba(244,248,241,.035));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.kay-shelf-name{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;color:var(--kay-paper);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.kay-shelf-name small{color:rgba(244,248,241,.45);font-size:11px;letter-spacing:0}
+.kay-shelf-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}
+.kay-shelf-app{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kay-shelf-app .app-icon{position:relative;margin:0 auto}
+.kay-shelf-app .app-name{display:block;margin-top:6px;color:rgba(244,248,241,.88)}
+.kay-shelf-app:focus-visible{outline:2px solid var(--kay-acid);outline-offset:4px;border-radius:18px}
+.kay-shelf-empty{display:grid;justify-items:center;gap:8px;margin-top:12vh;padding:28px 22px;border:1px dashed rgba(214,246,141,.35);border-radius:24px;background:rgba(244,248,241,.05);text-align:center;color:rgba(244,248,241,.68)}
+.kay-shelf-empty strong{color:var(--kay-paper);font-size:17px;letter-spacing:-.01em}
+.kay-shelf-empty span{font-size:13px;line-height:1.45}
+.kay-shelf-empty button{margin-top:8px;padding:10px 16px;border:0;border-radius:999px;background:var(--kay-acid);color:var(--kay-ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:transform var(--kay-tap) var(--kay-press)}
+.kay-shelf-empty button:active{transform:scale(.94)}
+@media(min-width:1000px){body[data-kay-workspace=wide] .kay-shelf-row{grid-template-columns:repeat(8,minmax(0,1fr))}}

@@ -527,7 +527,7 @@ const Settings = {
         ].map(function(r,i,arr) {
           return '<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 14px;' + (i<arr.length-1?'border-bottom:1px solid rgba(255,255,255,0.05)':'') + ';">' +
             '<div><div style="font-size:15px;color:#fff;">' + r[0] + '</div><div style="font-size:12px;color:var(--ios-text-secondary);">' + r[1] + '</div></div>' +
-            '<div class="toggle-switch ' + (r[3]?'on':'') + '" data-togglekey="' + r[2] + '"><div class="toggle-thumb"></div></div>' +
+            '<div class="toggle-switch ' + ((localStorage.getItem(r[2]) === null ? r[3] : localStorage.getItem(r[2]) === 'true') ? 'on' : '') + '" data-togglekey="' + r[2] + '"><div class="toggle-thumb"></div></div>' +
           '</div>';
         }).join('') +
       '</div>' +
