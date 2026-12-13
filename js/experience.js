@@ -690,9 +690,6 @@
     if (initialized) return;
     initialized = true;
     mountHome(); mountStage(); mountSearchHelp(); bindEvents();
-    window.openSpotlight = openSearch;
-    window.closeSpotlight = closeSearch;
-    window.searchSpotlight = drawSearch;
     var previousOpen = window.openApp;
     if (typeof previousOpen === 'function') {
       window.openApp = function (id) { rememberApp(id); return previousOpen(id); };
@@ -701,5 +698,8 @@
     if(window.KaySpace)KaySpace.refresh();
     setInterval(clockTick,20000);
   }
+  window.openSpotlight = openSearch;
+  window.closeSpotlight = closeSearch;
+  window.searchSpotlight = drawSearch;
   window.KayExperience = { init:init, glyph:glyph, refresh:refreshStatus };
 })();

@@ -58,10 +58,6 @@ function deleteApp(e, id) {
   showToast('🗑','"'+app.name+'" deleted');
   haptic('medium');
 }
-function showAppMenu(e,id) {
-  try { if (e && typeof e.preventDefault==='function') e.preventDefault(); } catch(ex) {}
-  State.editingMode=true; renderHome();
-}
 
 // ===== STORE FUNCTIONS =====
 function handleAppUpload(e) {
@@ -205,12 +201,6 @@ function selectWallpaper(url,el) {
   showToast('🖼️','Wallpaper changed!'); haptic('success');
 }
 
-function toggleHaptics() {
-  State.hapticEnabled=!State.hapticEnabled;
-  const el=document.getElementById('hapticValue');
-  if (el) el.textContent=State.hapticEnabled?'On':'Off';
-  showToast('📳','Haptics '+(State.hapticEnabled?'On':'Off'));
-}
 
 // Health app (was missing)
 Apps.health = {

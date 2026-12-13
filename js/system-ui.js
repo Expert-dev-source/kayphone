@@ -1,11 +1,11 @@
-function openCC() { if(!window.requireKayAccount?.())return;document.getElementById('controlCenter').classList.add('open'); }
+function openCC() { if(!window.requireKayAccount?.())return;const bright=document.getElementById('brightSlider');if(bright)bright.value=localStorage.getItem('kay_brightness_v1')||'100';const vol=document.getElementById('kayVolumeSlider');if(vol&&typeof KayMusic!=='undefined')vol.value=Math.round(KayMusic.kayPulse().volume*100);document.getElementById('controlCenter').classList.add('open'); }
 function closeCC(e) {
   if (e && e.target !== document.getElementById('controlCenter')) return;
   document.getElementById('controlCenter').classList.remove('open');
 }
 function toggleCCTile(el) {
   const label = el.querySelector('.cc-tile-label').textContent;
-  if(/Wi-Fi|Bluetooth|Mobile Data|Airplane/i.test(label)){showToast('i','Manage hardware connectivity in your actual device settings.');return;}
+  if(/Wi-Fi|Bluetooth|Cellular|Airplane|Rotation/i.test(label)){showToast('i','Manage hardware in your actual device settings.');return;}
   haptic('light');
   el.classList.toggle('on');
   showToast(el.classList.contains('on') ? '✅' : '❌', label + ' ' + (el.classList.contains('on') ? 'On' : 'Off'));
@@ -16,7 +16,6 @@ function toggleFlashlight() {
   showToast('🔦', 'Flashlight ' + (document.getElementById('flashlightOverlay').classList.contains('on') ? 'On' : 'Off'));
 }
 
-// ===== NOTIFICATIONS =====
 function openNotif() { if(!window.requireKayAccount?.()||State.locked)return;document.getElementById('notifCenter').classList.add('open'); renderNotifications(); }
 function closeNotif(e) {
   if (e && e.target !== document.getElementById('notifCenter')) return;
@@ -46,10 +45,7 @@ function handleNotif(id) {
   const notif = notifications.find(n => n.id === id);
   if (notif && notif.action) { closeNotif(); openApp(notif.action); }
 }
-function addNotification(app,title,body,action,icon){window.KaySession?.notify(app,title,body,action,icon);}
 
-// ===== PASSCODE =====
-function showPasscode() { showLockPasscode(); }
 let passcodeAttempts = 0;
 function enterPasscode(digit) {
   haptic('light');
@@ -97,7 +93,6 @@ function updatePasscodeDots() {
   });
 }
 
-// ===== WEATHER =====
 async function updateWeather() {
   try {
     if(!window.KayCapabilities?.allowed('location')||!State.weatherData?.kayLocation)return;
@@ -113,8 +108,6 @@ async function updateWeather() {
     document.getElementById('widgetWeatherIcon').textContent = getWeatherIcon(data.current.weather_code);
     document.getElementById('lockWeatherTemp').textContent = temp + '°';
   } catch(e) {
-    // Both geolocation and IP lookup failed (offline, blocked, etc).
-    // Show an honest unavailable state rather than a fake reading.
     const temp = document.getElementById('widgetWeatherTemp');
     const cond = document.getElementById('widgetWeatherCond');
     const icon = document.getElementById('widgetWeatherIcon');
@@ -133,3 +126,52 @@ function getWeatherIcon(code) {
   const i = {0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌦️',61:'🌧️',63:'🌧️',65:'🌧️',71:'🌨️',73:'🌨️',75:'🌨️',95:'⛈️'};
   return i[code] || '☀️';
 }
+
+let kayBannerId=null,kayBannerTimer=null;
+function kayBanner(note){
+  if(document.body.dataset.focus==='work'||State.locked)return;
+  const banner=document.getElementById('notifBanner');
+  if(!banner)return;
+  kayBannerId=note.id;
+  document.getElementById('bannerIcon').textContent=note.icon||'•';
+  document.getElementById('bannerApp').textContent=note.app;
+  document.getElementById('bannerTitle').textContent=note.title;
+  document.getElementById('bannerMsg').textContent=note.body;
+  banner.classList.add('show');
+  clearTimeout(kayBannerTimer);
+  kayBannerTimer=setTimeout(()=>banner.classList.remove('show'),4200);
+}
+function bannerTapped(){
+  document.getElementById('notifBanner')?.classList.remove('show');
+  if(kayBannerId)handleNotif(kayBannerId);
+  else openNotif();
+  kayBannerId=null;
+}
+function kayPulsePaint(){
+  const pulse=typeof KayMusic!=='undefined'?KayMusic.kayPulse():{title:'',playing:false};
+  const island=document.getElementById('dynamicIsland');
+  document.getElementById('diDefault').classList.toggle('active',!pulse.title);
+  document.getElementById('diMusic').classList.toggle('active',!!pulse.title);
+  island.classList.toggle('compact',!!pulse.title&&!island.classList.contains('expanded'));
+  document.getElementById('diMusicTitle').textContent=pulse.title||'Music';
+  document.getElementById('diMusicArtist').textContent=pulse.playing?'Playing on this device':'Paused';
+  document.getElementById('diExpandedIcon').textContent='♫';
+  document.getElementById('diExpandedTitle').textContent=pulse.title||'No music playing';
+  document.getElementById('diExpandedSub').textContent=pulse.title?(pulse.playing?'Playing on this device':'Paused'):'Open Kay Music and import a track';
+  document.getElementById('diPlayBtn').textContent=pulse.playing?'❚❚':'▶';
+  return pulse;
+}
+function expandIsland(){
+  const island=document.getElementById('dynamicIsland');
+  kayPulsePaint();
+  island.classList.toggle('expanded');
+  kayPulsePaint();
+  haptic('light');
+}
+function islandAction(event,action){
+  event.stopPropagation();
+  if(action==='play')KayMusic.toggle();
+  else KayMusic.move(action==='next'?1:-1);
+  setTimeout(kayPulsePaint,120);
+}
+setInterval(()=>{if(State.musicPlaying||document.getElementById('dynamicIsland')?.classList.contains('expanded'))kayPulsePaint();},1500);

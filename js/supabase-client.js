@@ -159,7 +159,6 @@ const Supa = (function () {
   async function setDisplayName(name) {
     if (!client || !currentUser) return;
     await client.from('profiles').update({ display_name: name }).eq('id', currentUser.id);
-    try { localStorage.setItem('kayphone_display_name', name); } catch (e) {}
   }
 
   function socialError(message) { return { data: [], error: new Error(message) }; }

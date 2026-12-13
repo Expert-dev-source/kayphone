@@ -68,7 +68,6 @@ function goToPage(page) {
   });
 }
 
-function launchApp(e, id) { openApp(id); }
 function openApp(id) {
   if (State.locked || !window.requireKayAccount?.()) return;
   const phone=document.getElementById('phone');phone.scrollLeft=0;phone.scrollTop=0;
@@ -81,7 +80,6 @@ function openApp(id) {
     document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
     if (typeof closeAssistant === 'function') closeAssistant();
     if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
-    document.getElementById('cameraView').classList.remove('open');
   }
   State.currentApp = id;
   if (app.isCustom || (app.html && !Apps[id])) {
@@ -106,29 +104,20 @@ function goHome() {
     v.classList.remove('open');v.style.transform='';v.style.opacity='';v.style.transition='';
     setTimeout(() => v.remove(), kayStill() ? 0 : 440);
   });
-  document.getElementById('cameraView').classList.remove('open');
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight(); closeAppLibrary();
   if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-home').classList.add('active');
   State.currentApp = null;
-  State.islandExpanded = false;
   document.getElementById('dynamicIsland').classList.remove('expanded','compact');
 }
 function closeAllApps() {
   closeAppLibrary();
   document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
-  document.getElementById('cameraView').classList.remove('open');
   closeCC();
   closeNotif();
   if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
-  State.islandExpanded = false;
   document.getElementById('dynamicIsland').classList.remove('expanded', 'compact');
-}
-function closeApp() {
-  document.querySelectorAll('#appViews > .app-view').forEach(v=>{v.classList.remove('open');v.remove();});
-  document.getElementById('cameraView').classList.remove('open');
-  if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
 }
 
 function openSwitcher() {
@@ -162,7 +151,6 @@ function renderSwitcher() {
   }).join('');
 }
 
-function switchToApp(id) { closeSwitcher(); openApp(id); }
 function closeAppFromSwitcher(e, index) { if(e) e.stopPropagation(); if(index<0||index>=State.openApps.length)return; const [app]=State.openApps.splice(index,1); if(State.currentApp===app.id){goHome();openSwitcher();}else renderSwitcher(); }
 
 

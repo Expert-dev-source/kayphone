@@ -1,4 +1,3 @@
-/* Session-scoped OS services. No private record bodies are persisted in localStorage. */
 (function(){
 'use strict';
 let owner=null,seenMessages=null,checking=false;
@@ -22,9 +21,10 @@ function notify(app,title,body,action,icon='•',key=null){
  if(!sync())return;
  if(key&&eventKeys.has(key))return;
  if(key){eventKeys.add(key);if(eventKeys.size>500)eventKeys.delete(eventKeys.values().next().value);}
- notifications.unshift({id:crypto.randomUUID(),app:String(app),title:String(title),body:String(body),action:String(action),icon,createdAt:Date.now(),read:false});
+ const note={id:crypto.randomUUID(),app:String(app),title:String(title),body:String(body),action:String(action),icon,createdAt:Date.now(),read:false};
+ notifications.unshift(note);
  notifications=notifications.slice(0,50);badge();
- if(!State.locked&&!document.hidden)showToast('•',title);
+ if(!State.locked&&!document.hidden&&typeof kayBanner==='function')kayBanner(note);
 }
 function read(action){if(!sync())return;for(const n of notifications)if(n.action===action)n.read=true;badge();}
 function clear(){notifications=[];badge();}
@@ -40,7 +40,6 @@ async function poll(){
   const next=new Set(rows.map(r=>r.id));
   if(seenMessages!==null){
    const fresh=rows.filter(r=>!seenMessages.has(r.id));
-   // A newly opened chat already displays its messages; do not interrupt it.
    if(fresh.length&&State.currentApp!=='kaychat')notify('KayChat',fresh.length===1?'New direct message':fresh.length+' new direct messages','Open KayChat to read your messages.','kaychat','•','chat:'+fresh[0].id);
   }
   seenMessages=next;

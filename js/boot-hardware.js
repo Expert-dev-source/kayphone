@@ -1,6 +1,6 @@
 // ===== INIT =====
 // ===================== BOOT SYSTEM =====================
-let volumeLevel = 75;
+let volumeLevel = 100;
 let volumeTimeout = null;
 let powerHoldTimer = null;
 let powerMenuOpen = false;
@@ -59,9 +59,9 @@ function runBootSequence() {
   }, 1400);
 }
 
-// ===================== VOLUME SYSTEM =====================
 function showVolume(delta) {
   volumeLevel = Math.max(0, Math.min(100, volumeLevel + delta));
+  if(typeof KayMusic!=='undefined')KayMusic.setVolume(volumeLevel/100);
   const overlay = document.getElementById('volumeOverlay');
   const bar = document.getElementById('volBar');
   const pct = document.getElementById('volPct');
@@ -76,7 +76,6 @@ function showVolume(delta) {
   haptic('light');
 }
 
-// ===================== POWER BUTTON SYSTEM =====================
 function openPowerMenu() {
   powerMenuOpen = true;
   const menu = document.getElementById('powerMenu');
@@ -190,32 +189,13 @@ function runBootSequence2() {
   }, 2800);
 }
 
-// ===================== HARDWARE BUTTON WIRING =====================
-function applyBootCustomization() {
-  const name = (document.getElementById('bootNameInput') || {}).value || 'KayPhone';
-  const tag = (document.getElementById('bootTagInput') || {}).value || 'Pro Max';
-  const emoji = localStorage.getItem('kayv3_boot_emoji') || '📱';
-  const logoInner = document.getElementById('bootLogoInner');
-  const nameEl    = document.getElementById('bootName');
-  const tagEl     = document.getElementById('bootTag');
-  if (logoInner) logoInner.textContent = emoji;
-  if (nameEl) nameEl.textContent = name;
-  if (tagEl)  tagEl.textContent  = tag.toUpperCase();
-  // Save
-  localStorage.setItem('kayv3_boot_name', name);
-  localStorage.setItem('kayv3_boot_tag', tag);
-  showToast('🚀', 'Boot screen updated!');
-  haptic('success');
-}
-
 function loadBootCustomization() {
   const name  = localStorage.getItem('kayv3_boot_name');
   const tag   = localStorage.getItem('kayv3_boot_tag');
-  const emoji = localStorage.getItem('kayv3_boot_emoji') || 'K';
   const logoInner = document.getElementById('bootLogoInner');
   const nameEl    = document.getElementById('bootName');
   const tagEl     = document.getElementById('bootTag');
-  if (logoInner) { logoInner.textContent = emoji === '📱' ? 'K' : emoji; logoInner.style.background='#d5f66b';logoInner.style.color='#102016';logoInner.style.boxShadow='none'; }
+  if (logoInner) { logoInner.textContent = 'K'; logoInner.style.background='#d5f66b';logoInner.style.color='#102016';logoInner.style.boxShadow='none'; }
   if (nameEl) nameEl.textContent = !name || name==='KayPhone' ? 'KAY / OS' : name;
   if (tagEl) tagEl.textContent = !tag || /^pro max$/i.test(tag) ? 'A SPACE OF YOUR OWN' : tag.toUpperCase();
   const stamp=document.getElementById('bootWordmark');if(stamp)stamp.style.letterSpacing='-.5px';
@@ -296,7 +276,6 @@ function initHardwareButtons() {
 }
 
 function init() {
-  gestureInit();
   initHardwareButtons();
 
   // Lock screen tap → show passcode
@@ -314,13 +293,11 @@ function init() {
   if(typeof applyWallpaper==='function')applyWallpaper(currentWallpaper);
   if (window.KayExperience) KayExperience.init();
   updateWidgetPhotos();
-  updateCameraThumbnail();
 
   setTimeout(() => showToast('✳','Kay OS is ready'), 1000);
   setTimeout(() => { if (typeof initOnboarding === 'function') initOnboarding(); }, 900);
   // Wire up extra CC buttons
   setTimeout(addFocusToCC, 500);
-  setTimeout(addScreenRecordToCC, 500);
   // Restore focus mode
   const savedFocus = localStorage.getItem('kayv3_focus');
   if (savedFocus) setFocus(savedFocus);

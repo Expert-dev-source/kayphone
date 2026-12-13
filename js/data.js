@@ -55,12 +55,6 @@ let dockApps = installedApps.filter(a => a.dock);
 let wallpapers; try { wallpapers = JSON.parse(localStorage.getItem('kayv3_wallpapers')||'[]'); } catch(e) { wallpapers = []; }
 let currentWallpaper; try { currentWallpaper = localStorage.getItem('kayv3_wallpaper'); } catch(e) {}
 if (!currentWallpaper) currentWallpaper = 'linear-gradient(145deg,#203b32,#0a2019 52%,#06120e)';
-// Video recordings stay local (object URLs, this session only) — see
-// README "Known limitations". Everything else real content lives in
-// Supabase: photos (js/apps-core.js), notes/reminders/calendar
-// (js/apps-productivity.js, js/apps-media-utility.js), messages
-// (js/apps-core.js).
-let videos; try { videos = JSON.parse(localStorage.getItem('kayv3_videos')||'[]'); } catch(e) { videos = []; }
 let storeApps; try { storeApps = JSON.parse(localStorage.getItem('kayv3_store')||'[]'); } catch(e) { storeApps = []; }
 let notifications=[];for(const app of installedApps)app.badge=0;try{localStorage.removeItem('kayv3_notifs');}catch{}
 
@@ -68,7 +62,7 @@ function kayStill() {
   return document.body.dataset.kayMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 function haptic(type='light') {
-  if (!State.hapticEnabled || kayStill()) return;
+  if (localStorage.getItem('kayv3_haptics') === 'false' || kayStill()) return;
   if ('vibrate' in navigator) {
     if (type==='light') navigator.vibrate(5);
     else if (type==='medium') navigator.vibrate(10);

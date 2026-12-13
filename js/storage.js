@@ -1,7 +1,5 @@
-// ===================== KAYPHONE OS PRO MAX - FIXED =====================
 let PASSCODE = localStorage.getItem('kayv3_passcode') || '123456';
 
-// Suppress cross-origin iframe "Script error." from bubbling to console
 window.addEventListener('error', function(e) {
   if (e.message === 'Script error.' || e.message === 'Script error') {
     e.stopImmediatePropagation();
@@ -10,7 +8,6 @@ window.addEventListener('error', function(e) {
   }
 }, true);
 
-// ===== INDEXEDDB FOR APP STORAGE (no 5MB localStorage limit) =====
 let appDB = null;
 function openAppDB() {
   return new Promise((resolve, reject) => {
@@ -49,37 +46,17 @@ async function deleteAppFromDB(id) {
     tx.oncomplete = resolve;
   });
 }
-// Blob URL cache so we only create one per app per session
-const blobUrlCache = {};
-async function getBlobUrl(appId) {
-  if (blobUrlCache[appId]) return blobUrlCache[appId];
-  const html = await loadAppFromDB(appId);
-  if (!html) return null;
-  const blob = new Blob([html], { type: 'text/html' });
-  blobUrlCache[appId] = URL.createObjectURL(blob);
-  return blobUrlCache[appId];
-}
 
 const State = {
   locked:true, currentApp:null, openApps:[], editingMode:false,
-  islandExpanded:false, islandMode:'default', cameraFacing:'user', cameraMode:'photo',
-  isRecording:false, mediaRecorder:null, recordedChunks:[],
-  audioContext:null, audioAnalyser:null, audioSource:null,
-  musicPlaying:false, musicCurrentTime:0, musicDuration:0, musicPlaylist:[], musicIndex:0,
-  alarms:[], timerInterval:null, timerSeconds:0,
-  stopwatchInterval:null, stopwatchTime:0,
-  calcExpr:'', calcRes:'0', dialerNumber:'',
+  musicPlaying:false,
+  dialerNumber:'',
   currentChat:null,
-  mapInstance:null, weatherData:null,
-  currentCalendarDate:new Date(), selectedCalendarDate:null,
-  audioRecorder:null, recordingStream:null,
-  passcodeEntered:'', hapticEnabled:true, unlocking:false,
+  weatherData:null,
+  passcodeEntered:'', unlocking:false,
   homePage:0, totalPages:3,
   cameraStream:null,
-  // Gesture tracking
-  gestureStartX:0, gestureStartY:0, gestureStartTime:0,
-  gestureActive:false, gestureEdge:null,
-  // App history stack
+  gestureStartX:0,
   appHistory:[]
 };
 

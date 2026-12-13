@@ -252,8 +252,6 @@ const KayBrowser=(()=>{
 })();
 Apps.safari={open:KayBrowser.open,close:()=>safeCloseView('safari')};
 
-// ===== KAY MUSIC =====
-// Audio files stay on this device. Library access is scoped to the active Kay account.
 const KayMusic=(()=>{
  const scope=()=>Supa.canEnter()?(Supa.getUser()?.id||'local'):null;
  const maxFile=25*1024*1024,maxTotal=100*1024*1024;
@@ -287,18 +285,13 @@ const KayMusic=(()=>{
  function open(){if(!current())return;const view=appViewOpen('music','Kay Music','<div class="utility-shell kay-music"><header class="utility-card kay-music-hero"><small>LOCAL / AUDIO</small><div class="kay-music-art" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="30"/><circle cx="50" cy="50" r="18"/><circle cx="50" cy="50" r="5"/><path d="M77 13 58 44"/></svg></div><h2 data-music-title>Choose a track</h2><input data-music-seek type="range" min="0" max="0" value="0" step=".1" aria-label="Playback position"><span data-music-time>0:00 / 0:00</span><div class="kay-cloud-actions"><button data-music-prev>Previous</button><button data-music-toggle>Play</button><button data-music-next>Next</button></div><label class="kay-field"><span>Volume</span><input data-music-volume type="range" min="0" max="1" value="1" step=".05"></label></header><section class="utility-card"><label class="kay-field"><span>Import audio files</span><input data-music-import type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm" multiple></label><span>25 MB per track · 100 MB library · stored locally, not synced to the cloud.</span><p role="status" data-music-status>Loading library…</p></section><label class="kay-field"><span>Find music</span><input type="search" data-music-search placeholder="Search tracks"></label><div class="utility-list" data-music-list></div></div>');
  const $=q=>view.querySelector(q);$('[data-music-toggle]').onclick=toggle;$('[data-music-prev]').onclick=()=>move(-1);$('[data-music-next]').onclick=()=>move(1);$('[data-music-search]').oninput=render;$('[data-music-seek]').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(e.target.value);};$('[data-music-volume]').value=audio.volume;$('[data-music-volume]').oninput=e=>audio.volume=Number(e.target.value);$('[data-music-import]').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';importFiles(files);};render();load().then(()=>{if(view.isConnected)status('Library ready.');}).catch(()=>status('Local audio library unavailable.'));return view;}
  function erase(){reset();return new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(dbName);req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Close other KayPhone tabs to erase music.'));});}
- return {open,toggle,move,importFiles,reset,erase};
+ function kayPulse(){const track=tracks.find(t=>t.id===selected);return {title:track?track.name:'',playing:!audio.paused&&!!selected,volume:audio.volume};}
+ function setVolume(value){audio.volume=Math.max(0,Math.min(1,Number(value)||0));const slider=document.querySelector('#view-music [data-music-volume]');if(slider)slider.value=audio.volume;return audio.volume;}
+ return {open,toggle,move,importFiles,reset,erase,kayPulse,setVolume};
 })();
 Apps.music={open:KayMusic.open,close:()=>safeCloseView('music')};
 function handleMusicUpload(e){const files=Array.from(e.target.files||[]);e.target.value='';KayMusic.importFiles(files);}
-function toggleMusic(){KayMusic.toggle();}
-function prevTrack(){KayMusic.move(-1);}
-function nextTrack(){KayMusic.move(1);}
 
-// ===== PHOTOS =====
-// Real gallery backed by Supabase Storage — every shot from Camera
-// and every upload lands in your own private bucket folder and is
-// fetched with a signed URL, not a fake in-memory array.
 let galleryItems = [];
 
 Apps.photos = {
@@ -363,5 +356,4 @@ document.addEventListener('click', async function(e) {
   }
 });
 
-function openGalleryFromCamera() { closeCamera(); openApp('photos'); }
 
