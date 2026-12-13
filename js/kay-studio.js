@@ -55,6 +55,45 @@ function sync(){
 function sample(){
  files=Object.assign(Object.create(null),{'App.tsx':"import React, {useState} from 'react';\nimport './style.css';\nexport default function App(){\n  const [count,setCount]=useState<number>(0);\n  return <main><small>KAY STUDIO / 01</small><h1>Make it yours.</h1><p>A real React + TypeScript app.</p><button onClick={()=>setCount(count+1)}>Count {count}</button></main>;\n}",'style.css':'body{background:#101d19;color:#eaf5e8}main{padding:36px 24px}h1{font-size:40px;letter-spacing:-2px}button{background:#d6f68d;color:#142018;border:0;border-radius:14px;padding:15px;font-weight:700}'});entry='App.tsx';sync();
 }
+const KAY_WIDGETFLOW_DEMO_ID='68e6e0489066';
+function kayWidgetScriptTag(){
+ return '<script src="https://widgetflow.co/widget.min.js" data-widget-id="'+KAY_WIDGETFLOW_DEMO_ID+'" async><\/script>';
+}
+function addWidgetflow(){
+ try{
+  const path=normalize($('studioEntry').value);
+  if(!Object.hasOwn(files,path))throw Error('Choose an entry file first.');
+  const code=files[path];
+  if(code.includes('widgetflow.co/widget')||code.includes('kay/widgetflow')){status('Widgetflow is already in this project. Swap the widget id in the code for your own.');return;}
+  if(/\.html?$/i.test(path)){
+   files[path]=/<\/body>/i.test(code)?code.replace(/<\/body>/i,kayWidgetScriptTag()+'\n</body>'):code+'\n'+kayWidgetScriptTag()+'\n';
+   entry=path;sync();$('studioFiles').value=path;$('studioCode').value=files[path];
+   status('Widgetflow added to '+path+'. Swap data-widget-id '+KAY_WIDGETFLOW_DEMO_ID+' for your own widget id, then Run preview.');
+   return;
+  }
+  if(/createRoot\s*\(|ReactDOM\.render\s*\(/.test(code)||!/export\s+default/.test(code)){
+   files[path]="import {mountKayWidgetflow} from 'kay/widgetflow';\nconst KAY_WIDGETFLOW_ID='"+KAY_WIDGETFLOW_DEMO_ID+"';\n"+code+"\nmountKayWidgetflow(KAY_WIDGETFLOW_ID);\n";
+   entry=path;sync();$('studioFiles').value=path;$('studioCode').value=files[path];
+   status('Widgetflow added to '+path+'. Swap KAY_WIDGETFLOW_ID for your own widget id, then Run preview.');
+   return;
+  }
+  const wrapper='kay-lead-entry.tsx';
+  if(Object.hasOwn(files,wrapper))throw Error(wrapper+' already exists. Open it to check the Widgetflow wiring.');
+  const target='./'+path.replace(/\.(tsx?|jsx?)$/i,'');
+  files[wrapper]="import React from 'react';\nimport KayApp from '"+target+"';\nimport {KayWidgetflow} from 'kay/widgetflow';\nconst KAY_WIDGETFLOW_ID='"+KAY_WIDGETFLOW_DEMO_ID+"';\nexport default function KayLeadEntry(){\n  return <><KayApp/><KayWidgetflow widgetId={KAY_WIDGETFLOW_ID}/></>;\n}\n";
+  entry=wrapper;sync();$('studioFiles').value=wrapper;$('studioCode').value=files[wrapper];
+  status('Widgetflow added in '+wrapper+'. Swap KAY_WIDGETFLOW_ID for your own widget id, then Run preview.');
+ }catch(e){status(e.message,true);}
+}
+function leadTemplate(){
+ files=Object.assign(Object.create(null),{
+  'App.tsx':"import React from 'react';\nimport {KayWidgetflow} from 'kay/widgetflow';\nimport './style.css';\nconst KAY_WIDGETFLOW_ID='"+KAY_WIDGETFLOW_DEMO_ID+"';\nexport default function App(){\n  return <main><small>WIDGETFLOW, LEAD CAPTURE WIDGETS FOR WEBSITES</small><h1>Turn visitors into leads.</h1><p>This page is your app. The widget in the corner is live from widgetflow.co. Tap it and send a test lead.</p><p>Swap KAY_WIDGETFLOW_ID in App.tsx for your own widget id from widgetflow.co, then install this app on your home screen.</p><KayWidgetflow widgetId={KAY_WIDGETFLOW_ID}/></main>;\n}",
+  'style.css':'body{background:#0d2018;color:#eaf5e8}main{padding:40px 24px;max-width:520px}small{letter-spacing:2px;color:#d6f68d;font-weight:700}h1{font-size:42px;letter-spacing:-2px;line-height:1.05}p{color:#b9cec0;line-height:1.6}'
+ });
+ entry='App.tsx';draftName='Widgetflow Lead App';
+ const name=$('studioName');if(name)name.value=draftName;
+ sync();status('Widgetflow lead app ready. Run preview, tap the widget, then Install.');
+}
 async function importFiles(list){
  if(busy)return;busy=true;
  try{
@@ -71,11 +110,11 @@ async function importFiles(list){
 }
 function openStudio(){
  if(State.locked)return;
- const view=getOrCreateView('studio','Kay Studio','<div class="studio-shell"><header class="studio-hero"><span class="studio-eyebrow">DEVELOPER / WORKSPACE</span><h1>Build inside Kay.</h1><p>Import a project, edit its source, preview and install it on your home screen.</p><div class="studio-formats"><span>HTML</span><span>JS / JSX</span><span>TS / TSX</span><span>React</span></div></header><div class="studio-toolbar"><button id="studioImport" type="button">Import files / ZIP</button><button id="studioFolder" type="button">Import folder</button><button id="studioSample" type="button">React sample</button><button id="studioExport" type="button">Export ZIP</button><input type="file" id="studioFileInput" multiple accept=".html,.htm,.js,.jsx,.ts,.tsx,.css,.json,.zip" hidden><input type="file" id="studioFolderInput" webkitdirectory multiple hidden></div><label class="studio-label" for="studioName">App name</label><input id="studioName" class="studio-input" maxlength="60" value="My App"><label class="studio-label" for="studioEntry">Entry file</label><input id="studioEntry" class="studio-input" placeholder="src/main.tsx"><div class="studio-editorhead"><label for="studioFiles">Source</label><select id="studioFiles" aria-label="Source file"></select></div><textarea id="studioCode" spellcheck="false" autocapitalize="off" aria-label="Source editor"></textarea><div class="studio-toolbar"><button id="studioAdd" type="button">New file</button><button id="studioRun" type="button">Run preview</button><button id="studioInstall" type="button">Install</button></div><p id="studioStatus" role="status"></p><div class="studio-preview" id="studioPreview"><div class="studio-placeholder">Run your project to see it here.</div></div><p class="studio-foot">Local source only · sandboxed · React and relative imports supported. Widgetflow, lead capture widgets for websites, renders live from widgetflow.co in preview. Other external APIs stay blocked.</p></div>');
+ const view=getOrCreateView('studio','Kay Studio','<div class="studio-shell"><header class="studio-hero"><span class="studio-eyebrow">DEVELOPER / WORKSPACE</span><h1>Build inside Kay.</h1><p>Import a project, edit its source, preview and install it on your home screen.</p><div class="studio-formats"><span>HTML</span><span>JS / JSX</span><span>TS / TSX</span><span>React</span></div></header><div class="studio-toolbar"><button id="studioImport" type="button">Import files / ZIP</button><button id="studioFolder" type="button">Import folder</button><button id="studioSample" type="button">React sample</button><button id="studioLead" type="button">Widgetflow lead app</button><button id="studioExport" type="button">Export ZIP</button><input type="file" id="studioFileInput" multiple accept=".html,.htm,.js,.jsx,.ts,.tsx,.css,.json,.zip" hidden><input type="file" id="studioFolderInput" webkitdirectory multiple hidden></div><label class="studio-label" for="studioName">App name</label><input id="studioName" class="studio-input" maxlength="60" value="My App"><label class="studio-label" for="studioEntry">Entry file</label><input id="studioEntry" class="studio-input" placeholder="src/main.tsx"><div class="studio-editorhead"><label for="studioFiles">Source</label><select id="studioFiles" aria-label="Source file"></select></div><textarea id="studioCode" spellcheck="false" autocapitalize="off" aria-label="Source editor"></textarea><div class="studio-toolbar"><button id="studioAdd" type="button">New file</button><button id="studioWidget" type="button">Add Widgetflow widget</button><button id="studioRun" type="button">Run preview</button><button id="studioInstall" type="button">Install</button></div><p id="studioStatus" role="status"></p><div class="studio-preview" id="studioPreview"><div class="studio-placeholder">Run your project to see it here.</div></div><p class="studio-foot">Local source only · sandboxed · React and relative imports supported. Widgetflow, lead capture widgets for websites, renders live from widgetflow.co in HTML and React projects, in preview and in installed apps. Use Add Widgetflow widget, or start from the Widgetflow lead app. Other external APIs stay blocked.</p></div>');
  view.classList.add('open');State.currentApp='studio';
  $('studioImport').onclick=()=>$('studioFileInput').click();$('studioFolder').onclick=()=>$('studioFolderInput').click();
  $('studioFileInput').onchange=e=>importFiles(e.target.files);$('studioFolderInput').onchange=e=>importFiles(e.target.files);
- $('studioSample').onclick=sample;$('studioExport').onclick=downloadZip;
+ $('studioSample').onclick=sample;$('studioLead').onclick=leadTemplate;$('studioWidget').onclick=addWidgetflow;$('studioExport').onclick=downloadZip;
  $('studioName').value=draftName;$('studioName').oninput=()=>{draftName=$('studioName').value;saveDraft();};
  $('studioFiles').onchange=()=>{$('studioCode').value=files[$('studioFiles').value]||'';};
  $('studioCode').oninput=()=>{const path=$('studioFiles').value;if(path){files[path]=$('studioCode').value;saveDraft();}};

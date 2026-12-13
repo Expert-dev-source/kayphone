@@ -243,6 +243,14 @@ const Supa = (function () {
       if (!text || text.length > 500) return socialError('Comment must be between 1 and 500 characters.');
       return await client.from('social_comments').insert({ post_id: postId, author_id: currentUser.id, body: text }).select('id, post_id, author_id, body, created_at').single();
     },
+    deletePost: async function (postId) {
+      if (!client || !currentUser) return socialError('Sign in with Kay ID before deleting posts.');
+      return await client.from('social_posts').delete().eq('id', postId).eq('author_id', currentUser.id);
+    },
+    followingIds: async function () {
+      if (!client || !currentUser) return { data: [], error: null };
+      return await client.from('social_follows').select('following_id').eq('follower_id', currentUser.id);
+    },
     toggleFollow: async function (profileId) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before following people.');
       if (profileId === currentUser.id) return socialError('You cannot follow yourself.');

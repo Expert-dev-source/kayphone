@@ -1,4 +1,3 @@
-/* KayChat: participant-scoped direct conversations, distinct from public rooms. */
 (function(){
 'use strict';
 Apps.kaychat={open(){
@@ -19,14 +18,27 @@ Apps.kaychat={open(){
    if(stick)messages.scrollTop=messages.scrollHeight;
   }else{
    const rows=await Supa.direct.list();const ids=[...new Set(rows.map(r=>r.sender_id===user.id?r.recipient_id:r.sender_id))];const profiles=await Supa.direct.profiles(ids);if(!active()||peer)return;
-   inbox.replaceChildren();for(const id of ids){const p=profiles.find(x=>x.id===id)||{id,kay_id:'Kay member'};const b=document.createElement('button');b.className='kay-inbox-row';b.textContent=p.kay_id||'Kay member';b.onclick=()=>openPeer(p);inbox.append(b);}
-   say(ids.length?'Your recent conversations':'No conversations yet.');
+   inbox.replaceChildren();
+   const latest={};
+   for(const row of rows){const other=row.sender_id===user.id?row.recipient_id:row.sender_id;if(!latest[other])latest[other]=row;}
+   const ordered=ids.slice().sort((a,b)=>String(latest[b]?.created_at||'').localeCompare(String(latest[a]?.created_at||'')));
+   for(const id of ordered){
+    const p=profiles.find(x=>x.id===id)||{id,kay_id:'Kay member'};
+    const b=document.createElement('button');b.className='kay-inbox-row';
+    const name=document.createElement('b');name.textContent=p.kay_id||'Kay member';
+    const last=latest[id];
+    const preview=document.createElement('small');
+    preview.textContent=last?((last.sender_id===user.id?'You: ':'')+(last.body||'Photo')+' · '+new Date(last.created_at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'';
+    b.append(name,document.createElement('br'),preview);
+    b.onclick=()=>openPeer(p);inbox.append(b);
+   }
+   say(ids.length?'Your recent conversations':'No conversations yet. Find someone by Kay ID above to start one.');
   }
  }
  function openPeer(p){peer=p;thread.hidden=false;view.querySelector('[data-peer-name]').textContent=p.kay_id||'Kay member';messages.replaceChildren();inbox.replaceChildren();say('Private conversation');run(refresh);}
  async function run(fn){if(busy||!active())return;busy=true;try{await fn();}catch(e){say(e.message||'Chat request failed.');}finally{busy=false;}}
  find.onsubmit=e=>{e.preventDefault();run(async()=>{const p=await Supa.direct.find(find.elements.kayid.value);if(!p||p.id===user.id)throw Error('No other account matches that Kay ID.');if(!active())return;peer=p;thread.hidden=false;view.querySelector('[data-peer-name]').textContent=p.kay_id;messages.replaceChildren();inbox.replaceChildren();await refresh();say('Private conversation');});};
- send.onsubmit=e=>{e.preventDefault();if(!peer)return;run(async()=>{const input=send.elements.body;await Supa.direct.send(peer.id,input.value,send.elements.photo.files[0]||null);if(!active())return;input.value='';send.elements.photo.value='';await refresh();messages.scrollTop=messages.scrollHeight;say('Message sent');});};
+ send.onsubmit=e=>{e.preventDefault();if(!peer)return;if(!send.elements.body.value.trim()&&!send.elements.photo.files[0]){say('Write a message or add a photo first.');return;}run(async()=>{const input=send.elements.body;await Supa.direct.send(peer.id,input.value,send.elements.photo.files[0]||null);if(!active())return;input.value='';send.elements.photo.value='';await refresh();messages.scrollTop=messages.scrollHeight;say('Message sent');});};
  const back=document.createElement('button');back.type='button';back.textContent='All conversations';back.onclick=()=>{peer=null;thread.hidden=true;run(refresh);};thread.prepend(back);
  const timer=setInterval(()=>{if(!document.hidden)run(refresh);},8000);view.kayCleanup=()=>{closed=true;clearInterval(timer);messages.replaceChildren();inbox.replaceChildren();};run(refresh);return view;
 },close(){const view=document.getElementById('view-kaychat');if(view)view.remove();State.currentApp=null;}};

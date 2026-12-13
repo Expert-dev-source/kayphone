@@ -1,6 +1,4 @@
-// ===== APP VIEW SYSTEM =====
 function getOrCreateView(appId, title, html, actions) {
-  // Always remove and recreate so content refreshes and open class works reliably
   const existing = document.getElementById('view-' + appId);
   if (existing) existing.remove();
   const view = document.createElement('div');
@@ -17,13 +15,11 @@ function getOrCreateView(appId, title, html, actions) {
   document.getElementById('appViews').appendChild(view);
   return view;
 }
-// Custom applications must use the isolated Kay Studio runtime.
 async function openCustomApp(app) {
   if (window.KayStudio && typeof KayStudio.openApp === 'function') return KayStudio.openApp(app);
   showToast('!', 'App runtime unavailable. Reload KayPhone.');
 }
 
-// ===== KAY AI ASSISTANT =====
 let kayAssistantRecognition = null;
 let kayAssistantListening = false;
 let kayAssistantHistory = [];
@@ -130,11 +126,38 @@ function updateAssistantMic(active) {
 
 function processAssistantCommand(command) {
   const cmd = command.toLowerCase().replace(/[?!.,]/g, ' ');
-  const appMap = {music:'music',phone:'phone',messages:'messages',camera:'camera',photos:'photos',settings:'settings',weather:'weather',maps:'maps',calendar:'calendar',clock:'clock',notes:'notes',calculator:'calculator',files:'files',games:'games',store:'store',health:'health'};
+  const appMap = {widgetflow:'widgetflow',studio:'studio',space:'space',kaybook:'kaybook',kaychat:'kaychat',kaytok:'kaytok',kaytube:'kaytube',kaygram:'kaygram',kaypay:'kaypay',reminders:'reminders',stocks:'stocks',browser:'safari',safari:'safari',voice:'voicememos',arcade:'games',music:'music',phone:'phone',messages:'messages',camera:'camera',photos:'photos',settings:'settings',weather:'weather',maps:'maps',calendar:'calendar',clock:'clock',notes:'notes',calculator:'calculator',files:'files',games:'games',store:'store',health:'health'};
   for (const [name, id] of Object.entries(appMap)) {
     if ((cmd.includes('open ') || cmd.includes('launch ') || cmd.includes('show ')) && cmd.includes(name)) {
       return {text:'Opening ' + name.charAt(0).toUpperCase() + name.slice(1) + '.', action:function() { closeAssistant(); setTimeout(function() { openApp(id); }, 220); }};
     }
+  }
+  const calcMatch = command.match(/(?:calculate|what is|what's)\s+([0-9][0-9+\-*/x×÷(). %]*)/i);
+  if (calcMatch && typeof calculateKayExpression === 'function') {
+    try {
+      const expr = calcMatch[1].replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/x/gi,'×').replace(/\s+/g,'');
+      return {text: calcMatch[1].trim() + ' = ' + calculateKayExpression(expr)};
+    } catch { return {text:'I could not calculate that. Try numbers with + - * / and %.'}; }
+  }
+  const remindMatch = command.match(/remind me to\s+(.+)/i);
+  if (remindMatch) {
+    const text = remindMatch[1].trim().slice(0,500);
+    try {
+      const rows = JSON.parse(localStorage.getItem('kayv3_reminders_local') || '[]');
+      rows.push({id:crypto.randomUUID(),text,due_date:null,done:false});
+      localStorage.setItem('kayv3_reminders_local', JSON.stringify(rows));
+      return {text:'Reminder saved: ' + text + '. Open Reminders to add a due date.'};
+    } catch { return {text:'I could not save that reminder on this device.'}; }
+  }
+  const noteMatch = command.match(/(?:note|remember)[:\s]+(.+)/i);
+  if (noteMatch && !cmd.includes('open ')) {
+    const text = noteMatch[1].trim().slice(0,2000);
+    try {
+      const rows = JSON.parse(localStorage.getItem('kayv3_notes_local') || '[]');
+      rows.unshift({id:crypto.randomUUID(),title:text.slice(0,60),body:text});
+      localStorage.setItem('kayv3_notes_local', JSON.stringify(rows));
+      return {text:'Note saved. Open Notes to edit it.'};
+    } catch { return {text:'I could not save that note on this device.'}; }
   }
   if (cmd.includes('time') || cmd.includes('what time')) return {text:'It’s ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) + '.'};
   if (cmd.includes('date') || cmd.includes('what day')) return {text:'Today is ' + new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'}) + '.'};
@@ -154,7 +177,7 @@ function processAssistantCommand(command) {
   if (cmd.includes('volume') && (cmd.includes('down') || cmd.includes('quieter'))) { showVolume(-10); return {text:'Volume decreased.'}; }
   if (cmd.includes('flashlight') || cmd.includes('torch')) { toggleFlashlight(); return {text:'Flashlight ' + (document.getElementById('flashlightOverlay').classList.contains('on') ? 'on.' : 'off.')}; }
   if (cmd.includes('lock') && cmd.includes('phone')) return {text:'Locking KayPhone.', action:function() { closeAssistant(); lockPhone(); }};
-  if (cmd.includes('help') || cmd.includes('what can you do')) return {text:'Try “open Music”, “what time is it?”, “what’s the weather?”, “turn on Focus”, “increase volume”, or “lock my phone”.'};
+  if (cmd.includes('help') || cmd.includes('what can you do')) return {text:'Try “open Widgetflow”, “calculate 15% of 200” as 200×15%, “remind me to call home”, “note: buy milk”, “what’s the weather?”, or “lock my phone”. For open questions, use Ask cloud AI.'};
   if (cmd.includes('joke')) return {text:'Why did the phone go to therapy? It had too many unresolved notifications.'};
   return {text:'I can help with KayPhone actions. Try asking me to open an app, check the time, check weather, control Focus, change volume, or lock the phone.'};
 }
@@ -167,8 +190,6 @@ document.addEventListener('keypress', function(e) {
   if (e.key === 'Enter' && e.target.id === 'assistantInput') submitAssistantPrompt();
 });
 
-// ===== APP DEFINITIONS =====
 const Apps = {};
 
-// Cleanup when views are closed or replaced, including navigation away from media apps.
 new MutationObserver(records=>{const cleanup=v=>{if(v&&typeof v.kayCleanup==='function'){const fn=v.kayCleanup;v.kayCleanup=null;try{fn();}catch(e){console.warn('App cleanup:',e.message);}}};for(const r of records){if(r.type==='attributes'&&r.target.matches('.app-view')&&!r.target.classList.contains('open'))cleanup(r.target);for(const n of r.removedNodes||[])if(n instanceof Element){if(n.matches('.app-view'))cleanup(n);n.querySelectorAll('.app-view').forEach(cleanup);}}}).observe(document.getElementById('appViews'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
