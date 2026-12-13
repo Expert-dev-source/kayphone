@@ -17,15 +17,15 @@
 <link rel="stylesheet" href="css/kay-space.css">
 <link rel="stylesheet" href="css/aurora.css">
 <link rel="stylesheet" href="css/kay-studio.css">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://mywidgetflow.vercel.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://ipapi.co https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://mywidgetflow.vercel.app; frame-src 'self' https://www.google.com;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://widgetflow.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://widgetflow.co; font-src https://fonts.gstatic.com https://widgetflow.co data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://ipapi.co https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://widgetflow.co; frame-src 'self' https://www.google.com https://widgetflow.co;">
 </head>
 <body>
 <div class="device-container">
 <div class="device-frame">
-  <div class="side-btn vol-up" id="btnVolUp" title="Volume Up"></div>
-  <div class="side-btn vol-down" id="btnVolDown" title="Volume Down"></div>
-  <div class="side-btn power" id="btnPower" title="Power"></div>
-  <div class="side-btn action" id="btnAction" title="Action"></div>
+  <button type="button" class="side-btn vol-up" id="btnVolUp" title="Volume Up" aria-label="Volume up"></button>
+  <button type="button" class="side-btn vol-down" id="btnVolDown" title="Volume Down" aria-label="Volume down"></button>
+  <button type="button" class="side-btn power" id="btnPower" title="Power" aria-label="Power"></button>
+  <button type="button" class="side-btn action" id="btnAction" title="Action" aria-label="Action button, flashlight"></button>
   <div class="phone" id="phone">
     <div class="dynamic-island" id="dynamicIsland" onclick="expandIsland()" role="button" aria-label="Kay Pulse activity" tabindex="0">
       <div class="di-content active" id="diDefault"><div style="width:8px;height:8px;background:var(--ios-green);border-radius:50%;"></div></div>

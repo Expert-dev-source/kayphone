@@ -61,7 +61,7 @@ Apps.files={open:function(){
   if(blob.size>4*1024*1024)throw Error('File exceeds the preview limit.');
   $('[data-preview-title]').textContent=nameOf(file);
   if(imageTypes[ext]){const img=document.createElement('img');img.alt=nameOf(file);previewUrl=URL.createObjectURL(new Blob([blob],{type:imageTypes[ext]}));img.src=previewUrl;img.onerror=()=>{if(active()&&request===previewRevision)previewBody.textContent='Image could not be decoded.';};previewBody.append(img);}
-  else{const contents=await blob.slice(0,128*1024).text();if(!active()||request!==previewRevision)return;previewBody.textContent=contents+(blob.size>128*1024?'\n\n[Preview truncated at 128 KB]':'');}
+  else{const contents=await blob.slice(0,512*1024).text();if(!active()||request!==previewRevision)return;if(ext==='html'||ext==='htm'){const render=document.createElement('button');render.type='button';render.textContent='Render page';render.onclick=()=>{previewBody.replaceChildren(kayWidgetFrame(contents,nameOf(file)));};const pre=document.createElement('pre');pre.textContent=contents.slice(0,128*1024);previewBody.append(render,pre);}else previewBody.textContent=contents.slice(0,128*1024)+(blob.size>128*1024?'\n\n[Preview truncated at 128 KB]':'');}
   preview.hidden=false;preview.scrollIntoView({block:'nearest'});
  }
  function render(){

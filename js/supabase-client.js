@@ -146,7 +146,7 @@ const Supa = (function () {
 
   async function getAccount() {
     if (!client || !currentUser || currentUser.is_anonymous) return null;
-    const { data } = await client.from('profiles').select('id, display_name, kay_id, recovery_email, created_at').eq('id', currentUser.id).maybeSingle();
+    const { data } = await client.from('profiles').select('id, display_name, kay_id, recovery_email, avatar_path, created_at').eq('id', currentUser.id).maybeSingle();
     return data ? {...data,recovery_email:currentUser.email||null} : null;
   }
 
@@ -169,7 +169,7 @@ const Supa = (function () {
       if (network) query = query.eq('network', network);
       const posts = await query;
       if (posts.error || !posts.data || !posts.data.length) return posts;
-      const profiles = await client.from('social_profiles').select('id, kay_id, display_name').in('id', posts.data.map(p => p.author_id));
+      const profiles = await client.from('social_profiles').select('id, kay_id, display_name, avatar_path').in('id', posts.data.map(p => p.author_id));
       const byId = {}; (profiles.data || []).forEach(p => { byId[p.id] = p; });
       posts.data.forEach(p => { p.profiles = byId[p.author_id] || {}; });
       return posts;
@@ -182,21 +182,38 @@ const Supa = (function () {
     },
     async publishMedia(network,body,file){
       if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to publish.');
-      const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
-      if(!file||!types[file.type]||file.size>4*1024*1024||file.size===0)return socialError('Choose an image or MP4/WebM video up to 4 MB.');
-      if(network==='kaygram'&&!file.type.startsWith('image/')||['kaytok','kaytube'].includes(network)&&!file.type.startsWith('video/'))return socialError('Choose the required media type.');
-      const path=currentUser.id+'/'+crypto.randomUUID()+'.'+types[file.type];
+      if(!file)return socialError('Choose a photo or video first.');
+      let ready=file;
+      if(file.type.startsWith('image/')&&typeof kayShrinkImage==='function'){
+        try{ready=await kayShrinkImage(file,1600,.85);}catch(e){return socialError(e.message);}
+      }
+      const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
+      if(!types[ready.type]||ready.size>4*1024*1024||ready.size===0)return socialError('Choose an image or MP4/WebM video up to 4 MB. Videos are not compressed here.');
+      if((network==='kaygram'&&!ready.type.startsWith('image/'))||(['kaytok','kaytube'].includes(network)&&!ready.type.startsWith('video/')))return socialError('Choose the required media type.');
+      const path=currentUser.id+'/'+crypto.randomUUID()+'.'+types[ready.type];
       const bucket=client.storage.from('kay-social-media');
-      const upload=await bucket.upload(path,file,{contentType:file.type,upsert:false});
-      if(upload.error)return socialError('Media upload failed. Check storage setup and connectivity.');
+      const upload=await bucket.upload(path,ready,{contentType:ready.type,upsert:false});
+      if(upload.error)return socialError('Media upload failed: '+upload.error.message);
       const result=await social.createPost(network,body,null,path);
-      if(result.error)await bucket.remove([path]);
+      if(result.error){await bucket.remove([path]);return socialError('Post was not saved: '+result.error.message);}
       return result;
     },
     async mediaUrl(path){
-      if(!client||!currentUser||currentUser.is_anonymous||!(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(path)))return null;
+      if(!client||!currentUser||currentUser.is_anonymous||!(/^[0-9a-f-]{36}\/(?:[0-9a-f-]{36}|avatar-[0-9a-f-]{36}|chat-[0-9a-f-]{36})\.(jpg|png|webp|gif|mp4|webm)$/i.test(path)))return null;
       const {data,error}=await client.storage.from('kay-social-media').createSignedUrl(path,300);
       return error?null:data.signedUrl;
+    },
+    async setAvatar(file){
+      if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to add your photo.');
+      let ready;
+      try{ready=await kayShrinkImage(file,512,.85);}catch(e){return socialError(e.message);}
+      const path=currentUser.id+'/avatar-'+crypto.randomUUID()+'.jpg';
+      const bucket=client.storage.from('kay-social-media');
+      const upload=await bucket.upload(path,ready,{contentType:'image/jpeg',upsert:false});
+      if(upload.error)return socialError('Photo upload failed: '+upload.error.message);
+      const {error}=await client.from('profiles').update({avatar_path:path}).eq('id',currentUser.id);
+      if(error){await bucket.remove([path]);return socialError('Photo was not saved: '+error.message);}
+      return {data:{avatar_path:path},error:null};
     },
     toggleLike: async function (postId) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before liking posts.');
@@ -212,7 +229,7 @@ const Supa = (function () {
       if (!client || !currentUser) return socialError('Sign in with Kay ID to load comments.');
       const comments = await client.from('social_comments').select('id, post_id, author_id, body, created_at').eq('post_id', postId).order('created_at', { ascending: true });
       if (comments.error || !comments.data || !comments.data.length) return comments;
-      const profiles = await client.from('social_profiles').select('id, kay_id, display_name').in('id', comments.data.map(c => c.author_id));
+      const profiles = await client.from('social_profiles').select('id, kay_id, display_name, avatar_path').in('id', comments.data.map(c => c.author_id));
       const byId = {}; (profiles.data || []).forEach(p => { byId[p.id] = p; });
       comments.data.forEach(c => { c.profiles = byId[c.author_id] || {}; });
       return comments;
@@ -588,26 +605,35 @@ const Supa = (function () {
     },
     async find(kayId){
       if(!client||!currentUser||currentUser.is_anonymous||!validKayId(kayId))throw Error('Sign in and enter a valid Kay ID.');
-      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').eq('kay_id',cleanKayId(kayId)).maybeSingle();
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name,avatar_path').eq('kay_id',cleanKayId(kayId)).maybeSingle();
       if(error)throw Error('Could not find Kay ID.');return data;
     },
     async list(peer){
       if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
-      let q=client.from('kay_direct_messages').select('id,sender_id,recipient_id,body,created_at');
+      let q=client.from('kay_direct_messages').select('id,sender_id,recipient_id,body,media_path,created_at');
       if(peer){if(!/^[0-9a-f-]{36}$/i.test(peer))throw Error('Invalid recipient');const me=currentUser.id;q=q.or('and(sender_id.eq.'+me+',recipient_id.eq.'+peer+'),and(sender_id.eq.'+peer+',recipient_id.eq.'+me+')');}
       const {data,error}=await q.order('created_at',{ascending:false}).limit(100);
       if(error)throw Error('Chat unavailable. Check database setup or connection.');return data||[];
     },
     async profiles(ids){
       if(!client||!currentUser||!ids.length)return [];
-      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name').in('id',ids);
+      const {data,error}=await client.from('social_profiles').select('id,kay_id,display_name,avatar_path').in('id',ids);
       if(error)throw Error('Could not load contacts.');return data||[];
     },
-    async send(peer,body){
+    async send(peer,body,file){
       if(!client||!currentUser||currentUser.is_anonymous||!/^[0-9a-f-]{36}$/i.test(peer)||peer===currentUser.id)throw Error('Invalid recipient.');
-      const value=String(body).trim();if(!value||value.length>2000)throw Error('Enter 1–2,000 characters.');
-      const {error}=await client.from('kay_direct_messages').insert({sender_id:currentUser.id,recipient_id:peer,body:value});
-      if(error)throw Error('Message was not sent. Retry.');
+      const value=String(body||'').trim();
+      if(!file&&(!value||value.length>2000))throw Error('Enter 1–2,000 characters.');
+      let mediaPath=null;
+      if(file){
+        const ready=await kayShrinkImage(file,1600,.85);
+        mediaPath=currentUser.id+'/chat-'+crypto.randomUUID()+'.jpg';
+        const bucket=client.storage.from('kay-social-media');
+        const upload=await bucket.upload(mediaPath,ready,{contentType:'image/jpeg',upsert:false});
+        if(upload.error)throw Error('Photo upload failed: '+upload.error.message);
+      }
+      const {error}=await client.from('kay_direct_messages').insert({sender_id:currentUser.id,recipient_id:peer,body:value||'Photo',media_path:mediaPath});
+      if(error){if(mediaPath)await client.storage.from('kay-social-media').remove([mediaPath]);throw Error('Message was not sent: '+error.message);}
     }
   };
   return {

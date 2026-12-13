@@ -125,6 +125,7 @@
   var kayFindTimer = null;
   var kayFindKey = 'kay_find_recent_v1';
   var kayFindActions = [
+    {label:'Widgetflow, lead capture widgets for websites', desc:'Live demo and your widgets at widgetflow.co', keys:'widgetflow leads widget website capture form', icon:'✦', run:function () { kayFindOpen('widgetflow'); }},
     {label:'New idea', desc:'Capture a thought in Kay Space', keys:'capture write idea thought', icon:'+', run:function () { if (window.KaySpace) KaySpace.quickCapture(); }},
     {label:'New note', desc:'Start writing in Notes', keys:'note write create', icon:'≡', run:function () { kayFindOpen('notes', '#kayNoteTitle, [name=title]'); }},
     {label:'New reminder', desc:'Add something to remember', keys:'reminder task todo create', icon:'✓', run:function () { kayFindOpen('reminders', '#kayReminderText, [name=text]'); }},

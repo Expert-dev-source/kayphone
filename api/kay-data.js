@@ -16,7 +16,7 @@ module.exports=async function(req,res){
  let target;try{target=new URL(raw,base);if(target.origin!==base.origin||target.hash)throw Error();}catch{return fail(400,'Invalid request path.');}
  const p=target.pathname;
  const auth=/^\/auth\/v1\/(?:signup|token|user|logout|verify|settings)$/.test(p);
- const rest=/^\/rest\/v1\/(?:profiles|social_profiles|social_posts|social_likes|social_comments|social_follows|notes|reminders|calendar_events|voice_memos|conversations|messages|kay_direct_messages)$/.test(p);
+ const rest=/^\/rest\/v1\/(?:profiles|social_profiles|social_posts|social_likes|social_comments|social_follows|notes|reminders|calendar_events|voice_memos|conversations|messages|kay_direct_messages|kay_device_state)$/.test(p);
  const storage=/^\/storage\/v1\/object\/(?:(?:list|sign|authenticated)\/)?(?:photos|voice-memos|files|kay-social-media)(?:\/[^?#]*)?$/.test(p);
  if(!auth&&!rest&&!storage)return fail(404,'Unsupported Kay service request.');
  if(auth){const route=p.split('/').pop();const allowed={signup:['POST'],token:['POST'],user:['GET','PUT'],logout:['POST'],verify:['POST'],settings:['GET']};if(!allowed[route].includes(method))return fail(405,'Method not allowed.');}

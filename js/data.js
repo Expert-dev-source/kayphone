@@ -45,10 +45,10 @@ if (!installedApps) {
   ];
 }
 if (!installedApps.some(function (app) { return app.id === 'widgetflow'; })) {
-  installedApps.push({id:'widgetflow',name:'WidgetFlow',icon:'✦',bg:'linear-gradient(135deg,#0A84FF,#BF5AF2)',badge:0,page:2});
+  installedApps.push({id:'widgetflow',name:'Widgetflow',icon:'✦',bg:'#23483b',badge:0,page:0});
 }
 
-for(const app of installedApps)if(app.id==='widgetflow'){app.name='WidgetFlow';app.bg='#23483b';}
+for(const app of installedApps)if(app.id==='widgetflow'){app.name='Widgetflow';app.bg='#23483b';app.page=0;}
 if(!installedApps.some(a=>a.id==='safari'))installedApps.push({id:'safari',name:'Kay Browser',icon:'◈',bg:'#315a50',badge:0,page:0});
 for(const app of installedApps)if(app.id==='safari'){app.name='Kay Browser';app.bg='#315a50';}
 let dockApps = installedApps.filter(a => a.dock);
@@ -98,4 +98,36 @@ function safeCloseView(id) {
     setTimeout(() => view.remove(), kayStill() ? 0 : 440);
   }
   if(State.currentApp===id)State.currentApp=null;
+}
+async function kayShrinkImage(file,maxSide=1600,quality=.85){
+ if(!file||!/^image\//.test(file.type))throw Error('Choose an image file.');
+ if(file.type==='image/gif'&&file.size<=4*1024*1024)return file;
+ let bitmap;
+ try{bitmap=await createImageBitmap(file);}catch{throw Error('This image format cannot be opened here. Use JPG, PNG or WebP.');}
+ const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+ if(bitmap.close)bitmap.close();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+ if(!blob)throw Error('Image could not be prepared. Try another photo.');
+ return new File([blob],String(file.name||'photo').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+}
+function kayWidgetDoc(inner){
+ const shim='<script>try{void localStorage.length}catch(e){var kayMem={};Object.defineProperty(window,"localStorage",{value:{getItem:function(k){return k in kayMem?kayMem[k]:null},setItem:function(k,v){kayMem[k]=String(v)},removeItem:function(k){delete kayMem[k]},clear:function(){kayMem={}}}});Object.defineProperty(window,"sessionStorage",{value:window.localStorage});}<\/script>';
+ const csp="default-src 'none'; script-src 'unsafe-inline' https://widgetflow.co; style-src 'unsafe-inline' https://widgetflow.co; img-src data: blob: https:; media-src data: blob: https:; font-src data: https://widgetflow.co https://fonts.gstatic.com; connect-src https://widgetflow.co; frame-src https://widgetflow.co; form-action https://widgetflow.co; base-uri 'none'; object-src 'none'";
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><style>body{margin:0;font-family:system-ui,sans-serif;background:#f4f7f2;color:#142018;padding:18px;min-height:100vh;box-sizing:border-box}</style>'+shim+'</head><body>'+inner+'</body></html>';
+}
+function kayWidgetFrame(inner,title){
+ const frame=document.createElement('iframe');
+ frame.title=title||'Widgetflow, lead capture widgets for websites';
+ frame.setAttribute('sandbox','allow-scripts allow-popups allow-forms');
+ frame.setAttribute('referrerpolicy','no-referrer');
+ frame.className='kay-widget-frame';
+ frame.srcdoc=kayWidgetDoc(inner);
+ return frame;
+}
+function kayWidgetEmbed(id){
+ const clean=String(id||'').trim().replace(/[^a-zA-Z0-9_-]/g,'');
+ return '<script src="https://widgetflow.co/widget.min.js" data-widget-id="'+clean+'" async><\/script>';
 }

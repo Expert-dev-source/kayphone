@@ -607,3 +607,25 @@ body[data-kay-motion="off"] .notif-center,body[data-kay-motion="off"] .nc-panel,
 #kayNotifBell[hidden]{display:none}
 .kay-field input[type="time"]{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--kay-line);border-radius:13px;background:rgba(244,248,241,.07);color:var(--kay-paper);font:inherit;color-scheme:dark}
 .kay-field input[type="time"]:focus-visible{outline:2px solid var(--kay-acid);outline-offset:2px}
+.kay-widget-frame{width:100%;height:340px;border:1px solid var(--kay-line);border-radius:16px;background:#f4f7f2;margin-top:10px}
+.kay-widgetflow textarea{width:100%}
+.kay-chat-photo{max-width:100%;border-radius:14px;margin-top:8px;display:block}
+.social-avatar{object-fit:cover}
+.device-frame{border:2px solid #3d5a4c;border-radius:54px;box-shadow:0 0 0 4px #101d19,0 30px 80px rgba(0,0,0,.55)}
+.side-btn{position:absolute;z-index:1200;width:22px!important;padding:0;border:0;background:transparent!important;box-shadow:none!important;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.side-btn::after{content:"";position:absolute;top:0;bottom:0;width:5px;border-radius:3px;background:linear-gradient(180deg,#6f8f7d,#2c4638);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.side-btn:active::after{background:var(--kay-acid)}
+.side-btn:focus-visible{outline:2px solid var(--kay-acid);outline-offset:-2px;border-radius:6px}
+.side-btn.vol-up{left:-24px!important;top:150px!important;height:56px!important}.side-btn.vol-up::after{right:0}
+.side-btn.vol-down{left:-24px!important;top:216px!important;height:56px!important}.side-btn.vol-down::after{right:0}
+.side-btn.action{left:-24px!important;top:282px!important;height:40px!important}.side-btn.action::after{right:0}
+.side-btn.power{right:-24px!important;top:170px!important;height:88px!important}.side-btn.power::after{left:0}
+#kayPowerOff{position:absolute;inset:0;z-index:9000;background:#000;color:#8fa89a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+#kayPowerOff.open{display:flex}
+#kayPowerOff b{color:#d6f68d;font-size:20px;letter-spacing:2px}
+@media (max-width:600px){
+ .device-frame{border:0;border-radius:0;box-shadow:none}
+ .side-btn{display:block!important;width:20px!important;opacity:.92}
+ .side-btn.vol-up{left:0!important}.side-btn.vol-down{left:0!important}.side-btn.action{left:0!important}.side-btn.power{right:0!important}
+ .side-btn::after{width:4px}
+}
