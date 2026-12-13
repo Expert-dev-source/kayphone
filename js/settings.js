@@ -1,4 +1,3 @@
-// Kay's own consistent line-art icon set.
 function kaySettingsIcon(action){
  const paths={
  wifi:'<path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0m-3 4h.01"/>',
@@ -13,8 +12,6 @@ function kaySettingsIcon(action){
  };
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[action]||paths.about)+'</svg>';
 }
-// ===== SETTINGS =====
-// ===== PASSCODE CHANGE SYSTEM =====
 function openPasscodeChange() {
   let step = 1;
   let newCode = '';
@@ -177,10 +174,35 @@ const Settings = {
 
 };
 
+function kayNotifSwitch(label,sub,on,attr){
+ return '<div class="settings-row"><div style="flex:1;"><span class="settings-label">'+label+'</span><div style="font-size:12px;color:var(--ios-text-secondary);">'+sub+'</div></div>'+
+  '<button type="button" class="toggle-switch '+(on?'on':'')+'" '+attr+' role="switch" aria-checked="'+on+'" aria-label="'+label+'"><span class="toggle-thumb"></span></button></div>';
+}
+function kayNotifSettings(){
+ const prefs=KaySession.prefs();
+ const senders=[['kaychat','KayChat','Direct messages'],['reminders','Reminders','Due and overdue tasks'],['calendar','Calendar','Events starting soon'],['clock','Clock','Finished timers'],['space','Kay Space','Finished focus sessions']];
+ const rows=senders.map(([id,name,sub])=>{
+  const app=installedApps.find(a=>a.id===id);
+  return kayNotifSwitch(name,sub,!prefs.muted[id],'data-kay-notif-app="'+id+'"');
+ }).join('');
+ openSubPage('Notifications',
+  '<div class="utility-shell">'+
+  '<div class="utility-card"><b>'+(KaySession.unread()?KaySession.unread()+' unread':'All caught up')+'</b><span>Banners, badges and the lock screen follow these choices. Silenced items still land in the centre.</span><button type="button" data-kay-notif-open>Open notification centre</button></div>'+
+  '<div class="settings-section"><div class="settings-section-title">Quiet hours</div><div class="settings-card">'+
+  kayNotifSwitch('Quiet hours','No banners or vibration during these hours',prefs.quiet.on,'data-kay-notif-quiet')+
+  '<label class="kay-field"><span>Starts</span><input type="time" data-kay-notif-start value="'+prefs.quiet.start+'"></label>'+
+  '<label class="kay-field"><span>Ends</span><input type="time" data-kay-notif-end value="'+prefs.quiet.end+'"></label>'+
+  '</div></div>'+
+  '<div class="settings-section"><div class="settings-section-title">Lock screen</div><div class="settings-card">'+
+  kayNotifSwitch('Show message preview','Off hides notification text until you unlock',prefs.lockPreview,'data-kay-notif-preview')+
+  '</div></div>'+
+  '<div class="settings-section"><div class="settings-section-title">Apps</div><div class="settings-card">'+rows+'</div></div>'+
+  '</div>','Settings');
+}
+
 document.addEventListener('click', function(e) {
   const row = e.target.closest('[data-settingaction]');
   if (!row) return;
-  // Don't intercept toggle clicks
   if (e.target.closest('.toggle-switch')) return;
   const action = row.dataset.settingaction;
   if (!action) return;
@@ -198,7 +220,7 @@ document.addEventListener('click', function(e) {
   if(action==='wifi'){simple('Connection',navigator.onLine?'Browser reports an active network connection. Manage Wi-Fi, mobile data and Bluetooth in your real device settings.':'Browser reports that it is offline.');return;}
   if(action==='icloud'){openApp('files');return;}
   if(action==='safari_settings'){openApp('safari');return;}
-  if(action==='notifications'){openNotif();return;}
+  if(action==='notifications'){kayNotifSettings();return;}
   if(action==='storage'){
     openSubPage('Local storage','<div class="utility-shell"><div class="utility-card"><b>Browser storage</b><span data-kay-storage>Measuring…</span></div><div class="utility-note">Browser-wide storage estimate for this site, not your device disk or Supabase quota.</div></div>','Settings');
     const node=document.querySelector('[data-kay-storage]');if(navigator.storage?.estimate)navigator.storage.estimate().then(v=>{if(node)node.textContent=(v.usage/1048576).toFixed(2)+' MB used of approximately '+(v.quota/1048576).toFixed(0)+' MB available';}).catch(()=>{if(node)node.textContent='Estimate unavailable';});else if(node)node.textContent='Estimate unavailable';return;
@@ -219,4 +241,23 @@ document.addEventListener('input', function(e) {
     const haystack = section.textContent.toLowerCase();
     section.classList.toggle('is-filtered-out', !!query && !haystack.includes(query));
   });
+});
+
+document.addEventListener('click', function(e) {
+  if(e.target.closest('[data-kay-notif-open]')){openNotif();return;}
+  const quiet=e.target.closest('[data-kay-notif-quiet]');
+  const preview=e.target.closest('[data-kay-notif-preview]');
+  const app=e.target.closest('[data-kay-notif-app]');
+  const flip=(node,on)=>{node.classList.toggle('on',on);node.setAttribute('aria-checked',String(on));haptic('light');};
+  if(quiet){const prefs=KaySession.prefs();const on=!prefs.quiet.on;KaySession.setPrefs({quiet:{on}});flip(quiet,on);return;}
+  if(preview){const prefs=KaySession.prefs();const on=!prefs.lockPreview;KaySession.setPrefs({lockPreview:on});flip(preview,on);return;}
+  if(app){
+   const prefs=KaySession.prefs(),id=app.dataset.kayNotifApp,on=!!prefs.muted[id];
+   const muted={...prefs.muted};if(on)delete muted[id];else muted[id]=true;
+   KaySession.setPrefs({muted});flip(app,on);return;
+  }
+});
+document.addEventListener('input', function(e) {
+  if(e.target.matches('[data-kay-notif-start]'))KaySession.setPrefs({quiet:{start:e.target.value}});
+  if(e.target.matches('[data-kay-notif-end]'))KaySession.setPrefs({quiet:{end:e.target.value}});
 });

@@ -234,7 +234,7 @@
       focusUntil=0;
       try{localStorage.removeItem(FOCUS_KEY);}catch(_){}
       if(typeof setFocus==='function')setFocus('off');
-      if(typeof showToast==='function')showToast('✓','Focus session complete');
+      if(window.KaySession)KaySession.notify('Kay Space','Focus session complete','Your 25 minutes are done.','space','✳');
     }
   }
   function focus(action){

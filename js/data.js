@@ -56,7 +56,7 @@ let wallpapers; try { wallpapers = JSON.parse(localStorage.getItem('kayv3_wallpa
 let currentWallpaper; try { currentWallpaper = localStorage.getItem('kayv3_wallpaper'); } catch(e) {}
 if (!currentWallpaper) currentWallpaper = 'linear-gradient(145deg,#203b32,#0a2019 52%,#06120e)';
 let storeApps; try { storeApps = JSON.parse(localStorage.getItem('kayv3_store')||'[]'); } catch(e) { storeApps = []; }
-let notifications=[];for(const app of installedApps)app.badge=0;try{localStorage.removeItem('kayv3_notifs');}catch{}
+let notifications=[];for(const app of installedApps)app.badge=0;
 
 function kayStill() {
   return document.body.dataset.kayMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,12 +84,10 @@ function showToast(icon, msg, duration=2500) {
 }
 function saveData() {
   try {
-    // Strip html blobs before saving - HTML is in IndexedDB
     const stripHtml = arr => arr.map(a => { const c = Object.assign({}, a); delete c.html; return c; });
     localStorage.setItem('kayv3_installed', JSON.stringify(stripHtml(installedApps)));
     localStorage.setItem('kayv3_wallpaper', currentWallpaper);
     localStorage.setItem('kayv3_store', JSON.stringify(stripHtml(storeApps)));
-    // Notification history is scoped to the current in-memory session.
   } catch(e) {}
 }
 function safeCloseView(id) {

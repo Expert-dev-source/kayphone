@@ -554,3 +554,56 @@ body[data-kay-motion="off"] .home-pages{will-change:auto}
 .kay-shelf-empty button{margin-top:8px;padding:10px 16px;border:0;border-radius:999px;background:var(--kay-acid);color:var(--kay-ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:transform var(--kay-tap) var(--kay-press)}
 .kay-shelf-empty button:active{transform:scale(.94)}
 @media(min-width:1000px){body[data-kay-workspace=wide] .kay-shelf-row{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.notif-center{z-index:360;background:rgba(4,12,9,.42);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+.nc-panel{max-height:min(86%,760px);padding:calc(var(--kay-top) + 42px) 16px calc(var(--kay-bottom) + 22px);border:1px solid var(--kay-line);border-top:0;border-radius:0 0 30px 30px;background:linear-gradient(180deg,rgba(16,34,28,.96),rgba(8,20,16,.94));box-shadow:0 28px 70px rgba(0,0,0,.5);overscroll-behavior:contain;scrollbar-width:none}
+.kay-notif-kicker{font-size:10px;font-weight:800;letter-spacing:.22em;color:var(--kay-acid)}
+.nc-title{margin-top:4px;font-size:27px;line-height:1.05;font-weight:780;letter-spacing:-.03em;color:var(--kay-paper)}
+.kay-notif-summary{margin-top:5px;font-size:12px;color:rgba(244,248,241,.58)}
+.kay-notif-head-actions{display:flex;align-items:center;gap:8px}
+.nc-clear,.kay-notif-close{appearance:none;border:1px solid var(--kay-line);background:rgba(244,248,241,.08);color:var(--kay-paper);font:inherit;cursor:pointer;transition:transform var(--kay-tap) var(--kay-press),background var(--kay-shift)}
+.nc-clear{padding:9px 13px;border-radius:999px;font-size:12px;font-weight:750}
+.kay-notif-close{width:38px;height:38px;border-radius:50%;font-size:21px;line-height:1}
+.nc-clear:active,.kay-notif-close:active{transform:scale(.92);background:rgba(214,246,141,.24)}
+.nc-clear:focus-visible,.kay-notif-close:focus-visible,.kay-notif-card:focus-visible,.kay-notif-dismiss:focus-visible,.kay-lock-notif:focus-visible,#kayNotifBell:focus-visible{outline:2px solid var(--kay-acid);outline-offset:3px}
+.notif-group{margin:0 0 14px}
+.notif-group-header{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px;color:rgba(244,248,241,.72);font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.notif-group-header small{color:rgba(244,248,241,.4);letter-spacing:0}
+.kay-notif-card{position:relative;align-items:flex-start;gap:12px;margin:0 0 8px;padding:14px;border:1px solid var(--kay-line);border-radius:21px;background:linear-gradient(160deg,rgba(244,248,241,.1),rgba(244,248,241,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.07);cursor:pointer;touch-action:pan-y}
+.kay-notif-card.is-unread{border-color:rgba(214,246,141,.34)}
+.kay-notif-card.is-unread::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:99px;background:var(--kay-acid)}
+.kay-notif-card.is-read{opacity:.68}
+.kay-notif-icon{width:42px;height:42px;border-radius:14px;color:#fff;overflow:hidden}
+.kay-notif-icon .kay-app-glyph svg{width:23px;height:23px}
+.kay-notif-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.kay-notif-app{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--kay-acid)}
+.kay-notif-card .notif-time{margin:0;flex:0 0 auto;color:rgba(244,248,241,.48)}
+.kay-notif-card .notif-title{margin-top:3px;font-size:15px;line-height:1.25;color:var(--kay-paper)}
+.kay-notif-card .notif-body{margin-top:3px;font-size:13px;line-height:1.45;color:rgba(244,248,241,.68)}
+.kay-notif-silenced{margin-top:7px;font-size:11px;font-weight:700;color:rgba(244,248,241,.48)}
+.kay-notif-dismiss{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:50%;background:rgba(244,248,241,.09);color:rgba(244,248,241,.72);font-size:18px;line-height:1;cursor:pointer;transition:transform var(--kay-tap) var(--kay-press),background var(--kay-shift)}
+.kay-notif-dismiss:active{transform:scale(.88);background:rgba(214,246,141,.28)}
+.kay-notif-empty{display:grid;justify-items:center;gap:8px;margin:9vh 0 12vh;padding:34px 24px;border:1px dashed rgba(214,246,141,.32);border-radius:26px;background:rgba(244,248,241,.045);text-align:center}
+.kay-notif-empty-mark{font-size:34px;color:var(--kay-acid)}
+.kay-notif-empty strong{font-size:19px;color:var(--kay-paper);letter-spacing:-.02em}
+.kay-notif-empty span{max-width:260px;font-size:13px;line-height:1.5;color:rgba(244,248,241,.62)}
+.app-badge{animation:none}
+#kayNotifBell{position:relative;pointer-events:auto;appearance:none;display:grid;place-items:center;width:30px;height:24px;margin-right:2px;border:0;border-radius:999px;background:transparent;color:#fff;cursor:pointer}
+#kayNotifBell svg{width:17px;height:17px}
+#kayNotifCount{position:absolute;top:-4px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--kay-acid);color:var(--kay-ink);font-size:9px;font-weight:850;line-height:16px;text-align:center}
+.kay-lock-notifs{width:100%;margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:196px;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+.kay-lock-notifs[hidden]{display:none}
+.kay-lock-notif{appearance:none;display:flex;align-items:flex-start;gap:11px;width:100%;padding:12px 13px;border:1px solid rgba(255,255,255,.16);border-radius:20px;background:rgba(10,24,19,.58);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);color:#fff;text-align:left;font:inherit;cursor:pointer;animation:kayRise 380ms var(--kay-spring) both;transition:transform var(--kay-tap) var(--kay-press)}
+.kay-lock-notif:active{transform:scale(.97)}
+.kay-lock-notif-icon{display:grid;place-items:center;flex:0 0 auto;width:38px;height:38px;border-radius:12px;overflow:hidden;color:#fff}
+.kay-lock-notif-icon .kay-app-glyph svg{width:21px;height:21px}
+.kay-lock-notif-copy{display:grid;gap:2px;min-width:0}
+.kay-lock-notif-copy small{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--kay-acid)}
+.kay-lock-notif-copy strong{font-size:14px;line-height:1.25}
+.kay-lock-notif-copy span{font-size:12px;line-height:1.4;color:rgba(255,255,255,.68)}
+.kay-lock-notif-more{padding:2px 4px;font-size:12px;font-weight:700;color:rgba(255,255,255,.72);text-align:center}
+.notif-banner{border:1px solid var(--kay-line);background:rgba(14,30,24,.92);border-radius:22px}
+@media (prefers-reduced-motion:reduce){.notif-center,.nc-panel,.kay-notif-card,.kay-lock-notif,.notif-banner{animation:none!important;transition:none!important}}
+body[data-kay-motion="off"] .notif-center,body[data-kay-motion="off"] .nc-panel,body[data-kay-motion="off"] .kay-notif-card,body[data-kay-motion="off"] .kay-lock-notif,body[data-kay-motion="off"] .notif-banner{animation:none!important;transition:none!important}
+#kayNotifBell[hidden]{display:none}
+.kay-field input[type="time"]{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--kay-line);border-radius:13px;background:rgba(244,248,241,.07);color:var(--kay-paper);font:inherit;color-scheme:dark}
+.kay-field input[type="time"]:focus-visible{outline:2px solid var(--kay-acid);outline-offset:2px}

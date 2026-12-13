@@ -6,13 +6,11 @@ async function startUnlock() {
 function showLockPasscode() {
   State.passcodeEntered = '';
   updatePasscodeDots();
-  // Update time display on passcode screen
   const now = new Date();
   const pt = document.getElementById('passcodeTime');
   const pd = document.getElementById('passcodeDate');
   if (pt) pt.textContent = now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});
   if (pd) pd.textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  // Reset label
   const pl = document.getElementById('passcodeLabel');
   if (pl) pl.textContent = 'Enter Passcode';
   document.getElementById('passcodeOverlay').classList.add('open');
@@ -23,12 +21,12 @@ function hidePasscodeOverlay() {
   State.passcodeEntered = '';
   updatePasscodeDots();
   State.unlocking = false;
-  // Reset lock hint
   const hint = document.getElementById('lockHint');
   if (hint) hint.textContent = 'Swipe up to unlock';
 }
 function unlockPhone() {
   State.locked = false;
+  const bell=document.getElementById('kayNotifBell');if(bell)bell.hidden=false;
   State.unlocking = false;
   const faceId = document.getElementById('faceIdContainer');
   const lockScreen = document.getElementById('screen-lock');
@@ -60,22 +58,26 @@ function unlockPhone() {
     setTimeout(() => homeScreen.classList.remove('kay-waking'), 950);
   }
   try { updateWeather(); } catch(e) {}
+  if(window.kayLockTarget&&window.requireKayAccount?.()){
+    const target=window.kayLockTarget;window.kayLockTarget=null;
+    setTimeout(()=>openApp(target),kayStill()?0:260);
+  }
 }
 function lockPhone() {
   State.locked = true;
+  const bell=document.getElementById('kayNotifBell');if(bell)bell.hidden=true;
   State.currentApp = null;
   State.appHistory = [];
-  // Close all views
   document.querySelectorAll('.app-view').forEach(v => v.classList.remove('open'));
   if (State.cameraStream) { State.cameraStream.getTracks().forEach(t => t.stop()); State.cameraStream = null; }
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight();
-  // Hide passcode overlay if open
+  if(typeof closeAppLibrary==='function')closeAppLibrary();
+  if(typeof closeAssistant==='function')closeAssistant();
+  if(typeof updateLockNotifications==='function')updateLockNotifications();
   document.getElementById('passcodeOverlay').classList.remove('open');
   State.passcodeEntered = '';
-  // Show lock screen
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-lock').classList.add('active');
-  // Reset lock hint
   const hint = document.getElementById('lockHint');
   if (hint) hint.textContent = 'Swipe up to unlock';
   const faceId = document.getElementById('faceIdContainer');

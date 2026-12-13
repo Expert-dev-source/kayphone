@@ -188,7 +188,7 @@
             </div>
           </div>
           <!-- Lock screen notifications preview -->
-          <div id="lockNotifPreview" style="width:100%;margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:160px;overflow:hidden;"></div>
+          <div id="lockNotifPreview" class="kay-lock-notifs" aria-label="Unread notifications" hidden></div>
           <!-- Face ID button - tap to scan -->
           <div id="faceIdContainer" onclick="event.stopPropagation();startUnlock();" style="cursor:pointer;margin:24px 0;display:flex;flex-direction:column;align-items:center;gap:10px;">
             <div style="position:relative;width:76px;height:76px;">
@@ -310,11 +310,18 @@
     </div>
 
     <!-- NOTIFICATION CENTER -->
-    <div class="notif-center" id="notifCenter" onclick="closeNotif(event)">
-      <div class="nc-panel" onclick="event.stopPropagation()">
+    <div class="notif-center" id="notifCenter" role="dialog" aria-modal="true" aria-labelledby="kayNotifTitle" aria-hidden="true" inert>
+      <div class="nc-panel" id="kayNotifPanel">
         <div class="nc-header">
-          <div class="nc-title">Notifications</div>
-          <div class="nc-clear" onclick="clearNotifications()">Clear All</div>
+          <div>
+            <div class="kay-notif-kicker">KAY / INBOX</div>
+            <div class="nc-title" id="kayNotifTitle">Notifications</div>
+            <div class="kay-notif-summary" id="kayNotifSummary">Nothing waiting</div>
+          </div>
+          <div class="kay-notif-head-actions">
+            <button type="button" class="nc-clear" id="kayNotifClear" hidden>Clear all</button>
+            <button type="button" class="kay-notif-close" id="kayNotifClose" aria-label="Close notifications">×</button>
+          </div>
         </div>
         <div id="notifList"></div>
       </div>
@@ -409,7 +416,7 @@
       <div class="status-left"><span class="status-time" id="statusTime">9:41</span></div>
       <div class="status-right">
         <div class="signal-bars" aria-hidden="true"><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div><div class="signal-bar"></div></div>
-        <span id="kayConnectionLabel">Online</span>
+        <button type="button" id="kayNotifBell" hidden aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3zm4 11h4"/></svg><span id="kayNotifCount" hidden></span></button><span id="kayConnectionLabel">Online</span>
         <div class="battery"><div class="battery-fill" id="batteryFill"></div></div>
       </div>
     </div>
