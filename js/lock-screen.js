@@ -167,6 +167,12 @@ function unlockPhone() {
   try { renderHome(); } catch(e) { console.error('renderHome:', e); }
   try { syncHomePages(); } catch(e) {}
   try { renderDock(); } catch(e) { console.error('renderDock:', e); }
+  if (homeScreen && !kayStill()) {
+    homeScreen.classList.remove('kay-waking');
+    void homeScreen.offsetWidth;
+    homeScreen.classList.add('kay-waking');
+    setTimeout(() => homeScreen.classList.remove('kay-waking'), 950);
+  }
   try { updateWeather(); } catch(e) {}
 }
 function lockPhone() {

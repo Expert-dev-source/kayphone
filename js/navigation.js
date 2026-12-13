@@ -1,12 +1,10 @@
-// ===== SUB-PAGE NAVIGATION SYSTEM =====
-// Opens a sliding sub-page within any app view
 function openSubPage(title, html, parentId) {
   if(!window.requireKayAccount?.())return;
   const id = 'sub_' + Date.now();
   const page = document.createElement('div');
   page.id = id;
-  page.className = 'app-view';
-  page.style.cssText = 'position:absolute;inset:0;background:#000;z-index:250;display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.35s cubic-bezier(0.32,0.72,0,1);opacity:1;pointer-events:all;color:#fff;overflow:hidden;';
+  page.className = 'app-view kay-subpage';
+  page.style.cssText = 'position:absolute;inset:0;background:#101d19;z-index:250;display:flex;flex-direction:column;pointer-events:all;color:#fff;overflow:hidden;';
   page.innerHTML =
     '<div class="app-view-header">' +
       '<div class="app-view-back" data-closeid="' + id + '" style="display:flex;align-items:center;gap:4px;">' +
@@ -18,13 +16,12 @@ function openSubPage(title, html, parentId) {
     '<div class="app-view-body">' + html + '</div>';
   document.getElementById('appViews').appendChild(page);
   requestAnimationFrame(function() {
-    page.style.transform = 'translateX(0) scale(1)';
     page.classList.add('open');
   });
-  // Override back button to slide out instead of just hiding
   page.querySelector('[data-closeid]').addEventListener('click', function(e) {
     e.stopPropagation();
-    page.classList.remove('open');page.remove();
+    page.classList.remove('open');
+    setTimeout(() => page.remove(), kayStill() ? 0 : 390);
   });
 }
 

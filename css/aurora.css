@@ -415,3 +415,116 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 .account-note a{color:var(--kay-acid)}
 .account-gate button:focus-visible,.account-gate input:focus-visible,.account-gate a:focus-visible{outline:2px solid var(--kay-acid);outline-offset:2px}
 .kay-code-value{margin:6px 0 4px;padding:16px 10px;border:1px dashed var(--kay-acid);border-radius:13px;background:#14241b;color:#fff;font-size:20px;font-weight:800;letter-spacing:2px;text-align:center;user-select:all}
+
+:root{
+  --kay-spring:cubic-bezier(.22,1.36,.36,1);
+  --kay-glide:cubic-bezier(.32,.72,0,1);
+  --kay-snap:cubic-bezier(.2,.9,.25,1);
+  --kay-press:cubic-bezier(.34,1.8,.64,1);
+  --kay-ease:var(--kay-glide);
+  --kay-tap:120ms;--kay-shift:260ms;--kay-sheet:380ms;--kay-launch:440ms;
+}
+@keyframes kayRise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes kayClockIn{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes kayDotPop{0%{transform:scale(.6)}55%{transform:scale(1.45)}100%{transform:scale(1.12)}}
+@keyframes kayGateIn{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes kayLaunch{from{opacity:0;transform:scale(.84) translateY(20px);border-radius:36px;filter:saturate(.7)}to{opacity:1;transform:none;border-radius:0;filter:none}}
+@keyframes kayShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-13px)}38%{transform:translateX(11px)}58%{transform:translateX(-8px)}78%{transform:translateX(5px)}}
+.screen{transition:opacity var(--kay-sheet) var(--kay-glide),transform var(--kay-sheet) var(--kay-glide);transform:scale(1.03)}
+.screen.active{transform:none}
+#screen-lock.active .lock-time{animation:kayClockIn 560ms var(--kay-glide) both}
+#screen-lock.active .lock-date{animation:kayRise 480ms var(--kay-glide) 70ms both}
+#screen-lock.active .lock-widget{animation:kayRise 480ms var(--kay-spring) 150ms both}
+#screen-lock.active .lock-widget:nth-child(2){animation-delay:210ms}
+.lock-hint{animation:none}
+#screen-home.kay-waking .kay-home-hero,#screen-home.kay-waking .kay-quick-action,#screen-home.kay-waking .widget,#screen-home.kay-waking .kay-space-home{animation:kayRise 460ms var(--kay-spring) both}
+#screen-home.kay-waking .kay-quick-action:nth-child(2){animation-delay:50ms}
+#screen-home.kay-waking .kay-quick-action:nth-child(3){animation-delay:100ms}
+#screen-home.kay-waking .kay-quick-action:nth-child(4){animation-delay:150ms}
+#screen-home.kay-waking .home-grid .app-item{animation:kayRise 460ms var(--kay-spring) both}
+#screen-home.kay-waking .home-grid .app-item:nth-child(n+5){animation-delay:60ms}
+#screen-home.kay-waking .home-grid .app-item:nth-child(n+9){animation-delay:120ms}
+#screen-home.kay-waking .home-grid .app-item:nth-child(n+13){animation-delay:180ms}
+#screen-home.kay-waking .dock .app-item{animation:kayRise 460ms var(--kay-spring) 140ms both}
+.home-pages{transition:transform 440ms var(--kay-glide);will-change:transform}
+.page-dot::after{inset:9px 4px;transform:scaleX(.32);transition:transform var(--kay-shift) var(--kay-spring),background var(--kay-shift)}
+.page-dot.active::after{inset:9px 4px;transform:scaleX(1)}
+.app-item{transition:transform var(--kay-tap) var(--kay-press)}
+.app-item:active{transform:scale(.96)}
+.app-icon{transition:transform 220ms var(--kay-press),box-shadow var(--kay-shift) ease}
+.app-item:active .app-icon{transform:scale(.84)}
+.widget,.kay-quick-action,.kay-space-home,.lock-widget{transition:transform 220ms var(--kay-press),border-color var(--kay-shift)}
+.widget:active,.kay-space-home:active,.lock-widget:active{transform:scale(.965)}
+.kay-quick-action:active{transform:scale(.94)}
+.dock{transition:transform var(--kay-sheet) var(--kay-glide),opacity var(--kay-shift)}
+#appViews>.app-view{opacity:0;transform:scale(.84) translateY(20px);border-radius:36px;filter:saturate(.7);visibility:hidden;transition:opacity var(--kay-shift) ease,transform var(--kay-launch) var(--kay-spring),border-radius var(--kay-launch) var(--kay-glide),filter var(--kay-shift) ease,visibility 0s linear var(--kay-launch)}
+#appViews>.app-view.open{opacity:1;transform:none;border-radius:0;filter:none;visibility:visible;transition-delay:0s}
+#appViews>.app-view.open:not(.kay-subpage){animation:kayLaunch var(--kay-launch) var(--kay-spring) both}
+#appViews>.app-view.kay-subpage{transform:translateX(102%) scale(.985);border-radius:26px 0 0 26px;opacity:1;filter:none;transition:transform var(--kay-sheet) var(--kay-glide),border-radius var(--kay-sheet) var(--kay-glide),visibility 0s linear var(--kay-sheet)}
+#appViews>.app-view.kay-subpage.open{transform:none;border-radius:0;transition-delay:0s}
+.app-view-back{transition:transform var(--kay-tap) var(--kay-press),opacity var(--kay-tap)}
+.app-view-back:active{transform:scale(.9);opacity:.65}
+.control-center,.notif-center,.spotlight,.app-switcher,.app-library{transition:opacity var(--kay-shift) ease,visibility 0s linear var(--kay-shift);visibility:hidden}
+.control-center.open,.notif-center.open,.spotlight.open,.app-switcher.open,.app-library.open{visibility:visible;transition-delay:0s}
+.cc-panel,.nc-panel{transform:translateY(-104%);transition:transform var(--kay-sheet) var(--kay-glide)}
+.control-center.open .cc-panel,.notif-center.open .nc-panel{transform:none}
+.control-center.open .cc-tile,.notif-center.open .notif-item{animation:kayRise 380ms var(--kay-spring) both}
+.control-center.open .cc-tile:nth-child(2),.notif-center.open .notif-item:nth-child(2){animation-delay:45ms}
+.control-center.open .cc-tile:nth-child(3),.notif-center.open .notif-item:nth-child(3){animation-delay:90ms}
+.control-center.open .cc-tile:nth-child(n+4),.notif-center.open .notif-item:nth-child(n+4){animation-delay:135ms}
+.cc-tile,.spotlight-result,.switcher-card,.notif-item,.settings-row{transition:transform 200ms var(--kay-press),background var(--kay-shift)}
+.cc-tile:active{transform:scale(.92)}
+.spotlight-search{transition:transform var(--kay-sheet) var(--kay-spring),opacity var(--kay-shift);transform:translateY(-14px) scale(.97);opacity:0}
+.spotlight.open .spotlight-search{transform:none;opacity:1}
+.spotlight.open .spotlight-result{animation:kayRise 340ms var(--kay-spring) both}
+.spotlight.open .spotlight-result:nth-child(2){animation-delay:40ms}
+.spotlight.open .spotlight-result:nth-child(n+3){animation-delay:80ms}
+.spotlight-result:active,.notif-item:active{transform:scale(.97)}
+.app-switcher .switcher-card{transform:translateY(26px) scale(.92);opacity:0;transition:transform var(--kay-sheet) var(--kay-spring),opacity var(--kay-shift)}
+.app-switcher.open .switcher-card{transform:none;opacity:1}
+.app-switcher.open .switcher-card:nth-child(2){transition-delay:50ms}
+.app-switcher.open .switcher-card:nth-child(n+3){transition-delay:100ms}
+.switcher-card:active{transform:scale(.95)}
+.app-library .library-grid>*{transform:translateY(18px) scale(.95);opacity:0;transition:transform var(--kay-sheet) var(--kay-spring),opacity var(--kay-shift)}
+.app-library.open .library-grid>*{transform:none;opacity:1}
+.app-library.open .library-grid>:nth-child(n+5){transition-delay:50ms}
+.app-library.open .library-grid>:nth-child(n+9){transition-delay:100ms}
+.quick-menu{transform:scale(.9) translateY(-6px);transition:transform var(--kay-shift) var(--kay-spring),opacity 160ms ease}
+.quick-menu.open{transform:none}
+.quick-item{transition:background var(--kay-tap),transform var(--kay-tap) var(--kay-press)}
+.quick-item:active{transform:scale(.97)}
+.bottom-sheet{transition:transform var(--kay-sheet) var(--kay-glide)}
+.assistant-view{transition:opacity var(--kay-shift) ease,visibility 0s linear var(--kay-shift)}
+.assistant-view.open{transition-delay:0s}
+.assistant-panel{transform:translateY(104%);transition:transform var(--kay-sheet) var(--kay-glide)}
+.assistant-view.open .assistant-panel{transform:none}
+.kay-orbit-panel{transition:transform var(--kay-sheet) var(--kay-glide)}
+.kay-orbit.open .kay-orbit-actions button{animation:kayRise 340ms var(--kay-spring) both}
+.kay-orbit.open .kay-orbit-actions button:nth-child(2){animation-delay:35ms}
+.kay-orbit.open .kay-orbit-actions button:nth-child(n+3){animation-delay:70ms}
+.kay-orbit button,.kay-system-nav button,.kay-search-button,.kay-orbit-launch{transition:transform var(--kay-tap) var(--kay-press),background var(--kay-shift),border-color var(--kay-shift)}
+.kay-orbit button:active,.kay-search-button:active,.kay-orbit-launch:active{transform:scale(.94)}
+.toast{transform:translateY(20px) scale(.9);transition:transform 380ms var(--kay-spring),opacity 200ms ease}
+.toast.show{transform:none}
+.notif-banner{top:calc(var(--kay-top) + 8px);transform:translateY(-160%) scale(.96);opacity:0;transition:transform 460ms var(--kay-spring),opacity 220ms ease}
+.notif-banner.show{transform:none;opacity:1}
+.passcode-overlay{transition:opacity 180ms ease}
+.passcode-dot{transition:background var(--kay-tap),border-color var(--kay-tap)}
+.passcode-dot.filled{animation:kayDotPop 260ms var(--kay-press);background:var(--kay-acid);border-color:var(--kay-acid)}
+.passcode-key{transition:transform var(--kay-tap) var(--kay-press),background var(--kay-tap)}
+.passcode-key:active{transform:scale(.88);background:rgba(214,246,141,.32)}
+.passcode-overlay.shake{animation:kayShake 430ms var(--kay-snap)}
+.account-gate.open .account-card{animation:kayGateIn 460ms var(--kay-spring) both}
+.account-primary,.account-secondary,.utility-card button,.utility-row button,.calculator-grid button{transition:transform var(--kay-tap) var(--kay-press),opacity var(--kay-tap)}
+.account-primary:active,.account-secondary:active,.utility-card button:active,.utility-row button:active{transform:scale(.96)}
+.toggle-switch{transition:background var(--kay-shift) var(--kay-glide)}
+.toggle-thumb{transition:transform var(--kay-shift) var(--kay-press)}
+.dynamic-island{transition:height var(--kay-sheet) var(--kay-glide),min-width var(--kay-sheet) var(--kay-glide),max-width var(--kay-sheet) var(--kay-glide),border-radius var(--kay-sheet) var(--kay-glide)}
+.onboarding-card{animation:kayGateIn 480ms var(--kay-spring) both}
+.onboarding-slide{animation:kayRise 320ms var(--kay-glide) both}
+@media (prefers-reduced-motion:reduce){
+  #screen-home.kay-waking *,#screen-lock.active *,.account-gate.open .account-card,.onboarding-card{animation:none!important}
+  .home-pages{will-change:auto}
+}
+body[data-kay-motion="off"] #screen-home.kay-waking *,body[data-kay-motion="off"] #screen-lock.active *,body[data-kay-motion="off"] .account-gate.open .account-card,body[data-kay-motion="off"] .onboarding-card{animation:none!important}
+body[data-kay-motion="off"] .home-pages{will-change:auto}

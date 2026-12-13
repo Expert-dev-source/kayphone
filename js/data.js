@@ -64,9 +64,11 @@ let videos; try { videos = JSON.parse(localStorage.getItem('kayv3_videos')||'[]'
 let storeApps; try { storeApps = JSON.parse(localStorage.getItem('kayv3_store')||'[]'); } catch(e) { storeApps = []; }
 let notifications=[];for(const app of installedApps)app.badge=0;try{localStorage.removeItem('kayv3_notifs');}catch{}
 
-// ===== UTILITIES =====
+function kayStill() {
+  return document.body.dataset.kayMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 function haptic(type='light') {
-  if (!State.hapticEnabled) return;
+  if (!State.hapticEnabled || kayStill()) return;
   if ('vibrate' in navigator) {
     if (type==='light') navigator.vibrate(5);
     else if (type==='medium') navigator.vibrate(10);
@@ -101,7 +103,7 @@ function safeCloseView(id) {
   if(view){
     view.classList.remove('open');view.style.transform='';view.style.opacity='';view.style.transition='';
     if(typeof view.kayCleanup==='function'){const fn=view.kayCleanup;view.kayCleanup=null;try{fn();}catch(e){console.warn('App cleanup failed');}}
-    view.remove();
+    setTimeout(() => view.remove(), kayStill() ? 0 : 440);
   }
   if(State.currentApp===id)State.currentApp=null;
 }

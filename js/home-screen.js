@@ -110,10 +110,9 @@ function goHome() {
   const phone=document.getElementById('phone');phone.scrollLeft=0;phone.scrollTop=0;
   if (typeof closeAssistant === 'function') closeAssistant();
   haptic('light');
-  // Close immediately in state; CSS owns the transition, avoiding stale timers.
   document.querySelectorAll('.app-view.open').forEach(v=>{
     v.classList.remove('open');v.style.transform='';v.style.opacity='';v.style.transition='';
-    v.remove();
+    setTimeout(() => v.remove(), kayStill() ? 0 : 440);
   });
   document.getElementById('cameraView').classList.remove('open');
   closeCC(); closeNotif(); closeSwitcher(); closeSpotlight();
