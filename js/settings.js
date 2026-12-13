@@ -403,7 +403,7 @@ const Settings = {
 
   storage: function() {
     const photoCount = (typeof galleryItems !== 'undefined') ? galleryItems.length : 0;
-    const noteCount = (typeof notesCache !== 'undefined') ? notesCache.length : 0;
+    const noteCount = localList('kayv3_notes_local').length;
     const fileBytes = (typeof filesCache !== 'undefined')
       ? filesCache.reduce(function(sum, f) { return sum + (f.metadata && f.metadata.size ? f.metadata.size : 0); }, 0)
       : 0;

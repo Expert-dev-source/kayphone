@@ -295,13 +295,13 @@
       <div class="switcher-cards" id="switcherCards"></div>
     </div>
 
-    <!-- SPOTLIGHT -->
-    <div class="spotlight" id="spotlight">
+    <div class="spotlight" id="spotlight" role="dialog" aria-modal="true" aria-label="Kay search" aria-hidden="true" inert>
       <div class="spotlight-search">
-        <span style="font-size:18px;color:var(--ios-text-secondary);">🔍</span>
-        <input type="text" id="spotlightInput" placeholder="Search apps, notes, files..." oninput="searchSpotlight()">
+        <span class="kay-find-glyph" aria-hidden="true">⌕</span>
+        <input type="text" id="spotlightInput" placeholder="Search KayPhone" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="spotlightResults" aria-label="Search KayPhone">
+        <button type="button" id="spotlightClear" class="kay-find-clear" aria-label="Clear search" hidden>×</button>
       </div>
-      <div class="spotlight-results" id="spotlightResults"></div>
+      <div class="spotlight-results" id="spotlightResults" role="listbox" aria-label="Search results"></div>
     </div>
 
     <!-- APP VIEWS CONTAINER -->

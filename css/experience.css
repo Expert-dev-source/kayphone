@@ -159,3 +159,19 @@ body[data-focus=work] .kay-home-status strong { color:#e8db9b; }
 button:focus-visible,.app-item:focus-visible,[data-kay-action]:focus-visible,.spotlight-result:focus-visible {
   outline:2px solid var(--kay-acid); outline-offset:3px;
 }
+
+.kay-find-glyph { font-size:19px; color:var(--kay-acid); line-height:1; }
+.kay-find-clear { width:28px; height:28px; border:0; border-radius:50%; background:rgba(213,246,107,.14); color:var(--kay-acid); font-size:17px; line-height:1; cursor:pointer; flex-shrink:0; }
+.kay-find-title { display:flex; justify-content:space-between; align-items:baseline; }
+.kay-find-title small { color:var(--kay-subtle); font-size:10px; letter-spacing:0; }
+.kay-find-row { width:100%; text-align:left; font:inherit; cursor:pointer; }
+.kay-find-row .spotlight-result-info { min-width:0; }
+.kay-find-row .spotlight-result-name,.kay-find-row .spotlight-result-desc { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kay-find-mark { background:rgba(213,246,107,.32); color:inherit; border-radius:3px; padding:0 1px; }
+.kay-find-badge { margin-left:auto; flex-shrink:0; font-size:9px; font-weight:750; letter-spacing:.8px; text-transform:uppercase; color:#0a1b12; background:var(--kay-acid); border-radius:99px; padding:3px 7px; }
+.kay-find-wipe { margin:2px 0 6px; border:0; background:transparent; color:var(--kay-subtle); font-size:11px; cursor:pointer; padding:6px 2px; }
+.kay-find-empty { margin:34px 8px; text-align:center; display:flex; flex-direction:column; gap:8px; }
+.kay-find-empty strong { color:var(--kay-paper); font-size:16px; overflow-wrap:anywhere; }
+.kay-find-empty span { color:var(--kay-subtle); font-size:12px; line-height:1.55; }
+.kay-find-hit { outline:2px solid var(--kay-acid); outline-offset:-2px; }
+.kay-find-where { margin-left:auto; flex-shrink:0; font-size:9px; font-weight:700; letter-spacing:.7px; text-transform:uppercase; color:var(--kay-subtle); }
