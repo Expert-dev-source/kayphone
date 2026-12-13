@@ -610,7 +610,8 @@ body[data-kay-motion="off"] .notif-center,body[data-kay-motion="off"] .nc-panel,
 .kay-widget-frame{width:100%;height:340px;border:1px solid var(--kay-line);border-radius:16px;background:#f4f7f2;margin-top:10px}
 .kay-widgetflow textarea{width:100%}
 .kay-chat-photo{max-width:100%;border-radius:14px;margin-top:8px;display:block}
-.social-avatar{object-fit:cover}
+.social-avatar{overflow:hidden}
+.kay-social-face{width:100%;height:100%;object-fit:cover;display:block}
 .device-frame{border:2px solid #3d5a4c;border-radius:54px;box-shadow:0 0 0 4px #101d19,0 30px 80px rgba(0,0,0,.55)}
 .side-btn{position:absolute;z-index:1200;width:22px!important;padding:0;border:0;background:transparent!important;box-shadow:none!important;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .side-btn::after{content:"";position:absolute;top:0;bottom:0;width:5px;border-radius:3px;background:linear-gradient(180deg,#6f8f7d,#2c4638);box-shadow:0 1px 4px rgba(0,0,0,.5)}
