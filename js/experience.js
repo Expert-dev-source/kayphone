@@ -223,18 +223,19 @@
         glyphs[app.id] || '⊞', app.id + ' ' + (app.category || '') + ' store install',
         function () { kayFindOpen('store'); }, {badge:'Store'}));
     });
-    kayFindRead('kayv3_notes_local').forEach(function (note, index) {
+    var kayFindCloud = typeof Supa !== 'undefined' && Supa.getUser() && !Supa.getUser().is_anonymous && Supa.sync;
+    (kayFindCloud ? Supa.sync.cached('notes') : kayFindRead('kayv3_notes_local')).forEach(function (note, index) {
       if (!note) return;
       entries.push(kayFindEntry('Notes', note.title || 'Untitled note', note.body || '', '≡', note.body || '',
         function () { kayFindReveal('notes', '.utility-row', note.title || note.body || ''); },
         {when:100000 - index}));
     });
-    kayFindRead('kayv3_reminders_local').forEach(function (item, index) {
+    (kayFindCloud ? Supa.sync.cached('reminders').map(function (r) { return {text:r.text, done:r.completed}; }) : kayFindRead('kayv3_reminders_local')).forEach(function (item, index) {
       if (!item || !item.text) return;
       entries.push(kayFindEntry('Reminders', item.text, item.done ? 'Done' : 'Open reminder', '✓', '',
         function () { kayFindReveal('reminders', '.utility-row', item.text); }, {when:100000 - index}));
     });
-    kayFindRead('kayv3_calendar_local').forEach(function (event) {
+    (kayFindCloud ? Supa.sync.cached('calendar_events').map(function (e) { return {title:e.title, date:e.event_date}; }) : kayFindRead('kayv3_calendar_local')).forEach(function (event) {
       if (!event || !event.title) return;
       entries.push(kayFindEntry('Calendar', event.title, event.date || '', '31', event.date || '',
         function () { kayFindReveal('calendar', '.utility-row', event.title); },
@@ -251,6 +252,11 @@
             if (field) { field.value = card.title; field.dispatchEvent(new Event('input', {bubbles:true})); }
           }, 110);
         }, {when:Number(card.updated || card.created) || 0, badge:card.kind || ''}));
+    });
+    if (kayFindCloud) Supa.sync.cached('bucket_files').forEach(function (file) {
+      if (!file || !file.name) return;
+      entries.push(kayFindEntry('Files', String(file.name).replace(/^[0-9a-f-]{36}_/, ''), 'Kay Cloud file', '▤',
+        'file cloud document', function () { kayFindOpen('files'); }));
     });
     try {
       var draft = JSON.parse(localStorage.getItem('kayos_studio_draft_v1') || 'null');

@@ -166,7 +166,7 @@ const Settings = {
     const S=Settings.section.bind(Settings);
     return '<div class="utility-shell"><header class="utility-card kay-cloud-hero"><small>KAY / SYSTEM</small><h2>Settings</h2><span>Manage your workspace, account and privacy.</span></header><div class="utility-card" data-settingaction="profile"><b id="kaySettingsIdentity">Kay ID</b><span>Account and sign out</span></div><label class="kay-field"><span>Find a setting</span><input id="settingsSearch" type="search" placeholder="Search settings"></label></div>'+
     S('Personalization',[R('Display & brightness','','display'),R('Home screen','','homescreen'),R('Themes and motion','','customize'),R('App activity','','wellbeing')])+
-    S('Privacy & device',[R('App permissions','','privacy'),R('Change local passcode','','changepasscode'),R('Lock workspace','','lockphone'),R('Connection',navigator.onLine?'Online':'Offline','wifi'),R('Local storage','','storage')])+
+    S('Privacy & device',[R('App permissions','','privacy'),R('Change local passcode','','changepasscode'),R('Lock workspace','','lockphone'),R('Connection',navigator.onLine?'Online':'Offline','wifi'),R('Kay Sync',typeof Supa!=='undefined'&&Supa.sync?(Supa.sync.status().pending+Supa.sync.status().statePending?String(Supa.sync.status().pending+Supa.sync.status().statePending)+' waiting':navigator.onLine?'Synced':'Offline'):'','kaysync'),R('Local storage','','storage')])+
     S('Applications',[R('Kay Browser','','safari_settings'),R('Private cloud files','','icloud'),R('Notifications','','notifications')])+
     S('Sound & voice',[Settings.kayToggleRow('Haptics','Vibration feedback in KayPhone','kayv3_haptics'),Settings.kayToggleRow('Kay AI voice','Spoken assistant replies','kayv3_ai_speech')])+
     S('System',[R('About KayPhone','','about'),R('Erase local data','','cleardata')]);
@@ -217,6 +217,18 @@ document.addEventListener('click', function(e) {
   if(action==='wellbeing'){KayCapabilities.wellbeing();return;}
   if(action==='customize'){goHome();document.querySelector('.kay-orbit-launch')?.click();return;}
   const simple=(title,body)=>openSubPage(title,'<div class="utility-shell"><div class="utility-card"><b>'+title+'</b><span>'+body+'</span></div></div>','Settings');
+  if(action==='kaysync'){
+    const draw=()=>{
+      const st=Supa.sync.status();
+      const when=st.lastSync?new Date(st.lastSync).toLocaleString():'Not yet on this device';
+      const waiting=st.pending+st.statePending;
+      const state=st.stateReady===false?'Device settings sync needs the kay-sync.sql migration. Notes, reminders and calendar still sync.':st.stateReady?'Wallpaper, home layout, Kay Space, bookmarks and preferences follow your Kay ID.':'Checking device settings sync…';
+      openSubPage('Kay Sync','<div class="utility-shell"><div class="utility-card"><b>'+(st.online?(waiting?waiting+' change'+(waiting===1?'':'s')+' waiting to sync':'Everything synced'):'Offline · changes queue on this device')+'</b><span>Last synced: '+when+'</span><span>'+state+'</span><button type="button" data-kay-sync-now>Sync now</button></div><div class="utility-card"><b>Synced to your Kay ID</b><span>Notes, reminders, calendar, files and photos, plus device settings above. Offline edits queue per account and replay on reconnect. Newer cloud changes win over stale edits.</span></div><div class="utility-card"><b>On this device only</b><span>Music library, Studio drafts, voice recordings in progress and the local passcode never leave this device.</span></div></div>','Settings');
+      const button=document.querySelector('[data-kay-sync-now]');
+      if(button)button.onclick=async()=>{button.disabled=true;button.textContent='Syncing…';await Supa.sync.flush();Supa.sync.start();setTimeout(draw,350);};
+    };
+    draw();Supa.sync.flush().then(()=>setTimeout(draw,60));return;
+  }
   if(action==='wifi'){simple('Connection',navigator.onLine?'Browser reports an active network connection. Manage Wi-Fi, mobile data and Bluetooth in your real device settings.':'Browser reports that it is offline.');return;}
   if(action==='icloud'){openApp('files');return;}
   if(action==='safari_settings'){openApp('safari');return;}

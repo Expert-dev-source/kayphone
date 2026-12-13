@@ -48,7 +48,7 @@ const Supa = (function () {
           await client.auth.signOut();
           currentUser = null;
         } else {
-          try { await ensureProfile(); } catch(e) { profileReady=false; }
+          try { await ensureProfile(); if(profileReady)kaySyncStart(); } catch(e) { profileReady=false; }
         }
       }
     } catch (e) {
@@ -97,7 +97,7 @@ const Supa = (function () {
     if(!data?.user)return {error:new Error('Could not create your account. Retry.')};
     currentUser=data.session?data.user:null;
     if(!data.session)return {needsConfirmation:true};
-    try{await ensureProfile(id);return {user:currentUser,session:data.session};}
+    try{await ensureProfile(id);kaySyncStart();return {user:currentUser,session:data.session};}
     catch(e){return {needsProfile:true,error:null,profileError:e.message};}
   }
   async function signInKay(email,password){
@@ -115,7 +115,7 @@ const Supa = (function () {
     }
     if(result.error)return result;
     currentUser=result.data.user;
-    try{await ensureProfile();return result;}
+    try{await ensureProfile();kaySyncStart();return result;}
     catch(e){return {needsProfile:true,profileError:e.message};}
   }
   async function recoveryCall(action,payload,auth){
@@ -232,36 +232,245 @@ const Supa = (function () {
     }
   };
 
-  // ---------- generic CRUD helper for a user-scoped table ----------
+  const kaySyncListeners=new Set();
+  let kaySyncFlushing=false,kayStateReady=null,kayStateTimer=null;
+  const kayStateKeys={
+    wallpaper:()=> 'kayv3_wallpaper',layout:()=> 'kayv3_installed',library:()=> 'kayv3_applibrary',
+    haptics:()=> 'kayv3_haptics',aiSpeech:()=> 'kayv3_ai_speech',brightness:()=> 'kay_brightness_v1',
+    bootName:()=> 'kayv3_boot_name',bootTag:()=> 'kayv3_boot_tag',focus:()=> 'kayv3_focus',
+    space:()=> 'kayos_space_v1',bookmarks:uid=> 'kay_browser_v2_'+uid+'_bookmarks',
+    notifPrefs:uid=> 'kayv3_notif_prefs_'+encodeURIComponent(uid)
+  };
+  function kaySyncRead(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback;}catch{return fallback;}}
+  function kaySyncWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+  function kayQueueKey(uid){return 'kay_sync_queue_v1_'+uid;}
+  function kayCacheKey(uid,table){return 'kay_sync_cache_v1_'+uid+'_'+table;}
+  function kayMetaKey(uid){return 'kay_sync_meta_v1_'+uid;}
+  function kayQueue(uid){const rows=kaySyncRead(kayQueueKey(uid),[]);return Array.isArray(rows)?rows:[];}
+  function kaySaveQueue(uid,rows){kaySyncWrite(kayQueueKey(uid),rows);kaySyncEmit();}
+  function kayCache(uid,table){const rows=kaySyncRead(kayCacheKey(uid,table),[]);return Array.isArray(rows)?rows:[];}
+  function kaySaveCache(uid,table,rows){kaySyncWrite(kayCacheKey(uid,table),rows.slice(0,1000));}
+  function kayMeta(uid){const meta=kaySyncRead(kayMetaKey(uid),{});return meta&&typeof meta==='object'?meta:{};}
+  function kayTouch(uid){const meta=kayMeta(uid);meta.lastSync=Date.now();kaySyncWrite(kayMetaKey(uid),meta);kaySyncEmit();}
+  function kayHash(text){let hash=5381;for(let i=0;i<text.length;i++)hash=((hash<<5)+hash+text.charCodeAt(i))>>>0;return String(hash);}
+  function kayStateMeta(uid){const meta=kayMeta(uid);return meta.state&&typeof meta.state==='object'?meta.state:{};}
+  function kayStateValue(name,uid){
+    const value=localStorage.getItem(kayStateKeys[name](uid));
+    if(value===null||name!=='layout')return value;
+    try{const rows=JSON.parse(value);if(Array.isArray(rows))return JSON.stringify(rows.map(row=>{const copy={...row};delete copy.badge;return copy;}));}catch{}
+    return value;
+  }
+  function kayStateDirty(uid){
+    if(!uid)return [];
+    const meta=kayStateMeta(uid),dirty=[];
+    for(const [name,keyOf] of Object.entries(kayStateKeys)){
+      const value=kayStateValue(name,uid);
+      if(value===null)continue;
+      if(!meta[name]||meta[name].hash!==kayHash(value))dirty.push(name);
+    }
+    return dirty;
+  }
+  function kaySyncStatus(){
+    const uid=currentUser&&!currentUser.is_anonymous?currentUser.id:null;
+    return {
+      account:uid,online:navigator.onLine,
+      pending:uid?kayQueue(uid).length:0,
+      statePending:uid&&kayStateReady?kayStateDirty(uid).length:0,
+      stateReady:kayStateReady,
+      lastSync:uid?kayMeta(uid).lastSync||null:null
+    };
+  }
+  function kaySyncEmit(){const status=kaySyncStatus();for(const fn of kaySyncListeners){try{fn(status);}catch{}}}
+  function kayStripStamp(payload){const copy={...payload};delete copy.updated_at;return copy;}
+  function kayStampError(error){return !!error&&/updated_at|PGRST204|42703/i.test(String(error.message||error.code||''));}
+  async function kayRawInsert(table,payload){
+    let result=await client.from(table).insert(payload).select().single();
+    if(result.error&&kayStampError(result.error))result=await client.from(table).insert(kayStripStamp(payload)).select().single();
+    return result;
+  }
+  async function kayRawUpdate(table,id,uid,patch){
+    let result=await client.from(table).update(patch).eq('id',id).eq('user_id',uid).select().single();
+    if(result.error&&kayStampError(result.error))result=await client.from(table).update(kayStripStamp(patch)).eq('id',id).eq('user_id',uid).select().single();
+    return result;
+  }
+  function kayApplyOps(rows,ops,table){
+    let next=rows.map(row=>({...row}));
+    for(const op of ops){
+      if(op.table!==table)continue;
+      if(op.kind==='insert'&&!next.some(row=>row.id===op.rowId))next.push({id:op.rowId,...op.payload});
+      if(op.kind==='update')next=next.map(row=>row.id===op.rowId?{...row,...op.payload}:row);
+      if(op.kind==='remove')next=next.filter(row=>row.id!==op.rowId);
+    }
+    return next;
+  }
+  function kayCachePut(uid,table,row){
+    const rows=kayCache(uid,table),at=rows.findIndex(item=>item.id===row.id);
+    if(at>=0)rows[at]={...rows[at],...row};else rows.push(row);
+    kaySaveCache(uid,table,rows);
+  }
+  function kayCacheDrop(uid,table,id){kaySaveCache(uid,table,kayCache(uid,table).filter(row=>row.id!==id));}
+  async function kayFlushState(uid){
+    if(!client||!navigator.onLine||kayStateReady===false)return;
+    const meta=kayStateMeta(uid),dirty=kayStateDirty(uid);
+    for(const name of dirty){
+      const value=kayStateValue(name,uid);
+      if(value===null)continue;
+      const at=meta[name]?.hash===kayHash(value)&&meta[name]?.at?meta[name].at:Date.now();
+      const stamp=new Date(at).toISOString();
+      const query=client.from('kay_device_state');
+      if(typeof query.upsert!=='function'){kayStateReady=false;return;}
+      const {error}=await query.upsert({user_id:uid,key:name,value,updated_at:stamp},{onConflict:'user_id,key'});
+      if(error){if(/kay_device_state|PGRST205|42P01/i.test(String(error.message||error.code||'')))kayStateReady=false;return;}
+      kayStateReady=true;
+      const all=kayMeta(uid);all.state={...kayStateMeta(uid),[name]:{at,hash:kayHash(value)}};all.lastSync=Date.now();kaySyncWrite(kayMetaKey(uid),all);
+    }
+    if(dirty.length)kaySyncEmit();
+  }
+  async function kayPullState(uid){
+    if(!client||!navigator.onLine)return;
+    const {data,error}=await client.from('kay_device_state').select('key,value,updated_at').eq('user_id',uid);
+    if(error){if(/kay_device_state|PGRST205|42P01/i.test(String(error.message||error.code||'')))kayStateReady=false;kaySyncEmit();return;}
+    kayStateReady=true;
+    const meta=kayStateMeta(uid);let changed=false;
+    for(const row of data||[]){
+      if(!kayStateKeys[row.key]||typeof row.value!=='string')continue;
+      const serverAt=Date.parse(row.updated_at)||0,localAt=meta[row.key]?.at||0;
+      const localValue=kayStateValue(row.key,uid);
+      if(serverAt>localAt&&row.value!==localValue){
+        try{localStorage.setItem(kayStateKeys[row.key](uid),row.value);}catch{}
+        meta[row.key]={at:serverAt,hash:kayHash(row.value)};changed=true;
+      }else if(localValue!==null&&localAt>=serverAt&&(!meta[row.key]||meta[row.key].hash!==kayHash(localValue))){
+        meta[row.key]={at:Math.max(localAt,serverAt+1),hash:kayHash(localValue)};
+      }
+    }
+    const all=kayMeta(uid);all.state=meta;all.lastSync=Date.now();kaySyncWrite(kayMetaKey(uid),all);
+    if(changed){
+      const bright=Number(localStorage.getItem('kay_brightness_v1'));
+      const phone=document.getElementById('phone');
+      if(phone&&bright>=40&&bright<=100)phone.style.filter='brightness('+bright/100+')';
+      if(typeof renderHome==='function')renderHome();
+      if(typeof renderDock==='function')renderDock();
+    }
+    kaySyncEmit();
+    await kayFlushState(uid);
+  }
+  async function kayFlush(){
+    if(kaySyncFlushing||!client||!currentUser||currentUser.is_anonymous||!navigator.onLine)return kaySyncStatus();
+    kaySyncFlushing=true;
+    const uid=currentUser.id;
+    try{
+      let queue=kayQueue(uid);
+      while(queue.length){
+        if(currentUser?.id!==uid||!navigator.onLine)break;
+        const op=queue[0];
+        try{
+          if(op.kind==='insert'){
+            const {data,error}=await kayRawInsert(op.table,{id:op.rowId,user_id:uid,...op.payload});
+            if(error&&String(error.code)!=='23505')throw error;
+            if(data)kayCachePut(uid,op.table,data);
+          }else if(op.kind==='update'){
+            const {data:server,error:readError}=await client.from(op.table).select('*').eq('id',op.rowId).eq('user_id',uid).maybeSingle();
+            if(readError)throw readError;
+            if(!server){kayCacheDrop(uid,op.table,op.rowId);}
+            else if(Date.parse(server.updated_at||0)>op.at){kayCachePut(uid,op.table,server);}
+            else{
+              const {data,error}=await kayRawUpdate(op.table,op.rowId,uid,op.payload);
+              if(error)throw error;
+              if(data)kayCachePut(uid,op.table,data);
+            }
+          }else if(op.kind==='remove'){
+            const {error}=await client.from(op.table).delete().eq('id',op.rowId).eq('user_id',uid);
+            if(error)throw error;
+            kayCacheDrop(uid,op.table,op.rowId);
+          }
+        }catch{break;}
+        queue=kayQueue(uid).filter(item=>item.id!==op.id);
+        kaySaveQueue(uid,queue);
+        kayTouch(uid);
+      }
+      await kayFlushState(uid);
+    }finally{kaySyncFlushing=false;kaySyncEmit();}
+    return kaySyncStatus();
+  }
+  function kaySyncStart(){
+    if(!client||!currentUser||currentUser.is_anonymous)return;
+    const uid=currentUser.id;
+    kayPullState(uid).catch(()=>{});
+    kayFlush().catch(()=>{});
+    if(!kayStateTimer)kayStateTimer=setInterval(()=>{if(currentUser&&!currentUser.is_anonymous)kayFlushState(currentUser.id).catch(()=>{});},8000);
+    kaySyncEmit();
+  }
+  window.addEventListener('online',()=>{kaySyncEmit();kaySyncStart();});
+  window.addEventListener('offline',kaySyncEmit);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser&&!currentUser.is_anonymous)kayFlushState(currentUser.id).catch(()=>{});});
   function userTable(tableName) {
+    const uidOf=()=>currentUser&&!currentUser.is_anonymous?currentUser.id:null;
     return {
       list: async function (orderCol, ascending) {
-        if (!client || !currentUser || currentUser.is_anonymous) throw Error('Sign in with Kay ID.');
-        const { data, error } = await client.from(tableName).select('*')
-          .eq('user_id', currentUser.id)
-          .order(orderCol || 'created_at', { ascending: ascending !== false });
-        if (error) throw Error('Could not load cloud records. Check your connection and database setup.');
-        return data || [];
+        const uid=uidOf();
+        if (!client || !uid) throw Error('Sign in with Kay ID.');
+        const cached=kayCache(uid,tableName);
+        if(navigator.onLine){
+          const { data, error } = await client.from(tableName).select('*')
+            .eq('user_id', uid)
+            .order(orderCol || 'created_at', { ascending: ascending !== false });
+          if(!error){
+            const server=data||[];
+            let queue=kayQueue(uid);
+            const stale=queue.filter(op=>op.table===tableName&&op.kind==='update'&&server.some(row=>row.id===op.rowId&&Date.parse(row.updated_at||0)>op.at));
+            if(stale.length){queue=queue.filter(op=>!stale.includes(op));kaySaveQueue(uid,queue);}
+            kaySaveCache(uid,tableName,server);
+            kayTouch(uid);
+            return kayApplyOps(server,queue,tableName);
+          }
+          if(!cached.length)throw Error('Could not load cloud records. Check your connection and database setup.');
+        }
+        return kayApplyOps(cached,kayQueue(uid),tableName);
       },
       insert: async function (row) {
-        if (!client || !currentUser) return null;
-        const payload = Object.assign({}, row, { user_id: currentUser.id });
-        const { data, error } = await client.from(tableName).insert(payload).select().single();
-        if (error) { console.error('[Supa] insert', tableName, error.message); return null; }
-        return data;
+        const uid=uidOf();
+        if (!client || !uid) return null;
+        const at=Date.now(),id=row.id||crypto.randomUUID();
+        const payload={...row};delete payload.id;delete payload.user_id;
+        if(tableName==='notes'||tableName==='reminders'||tableName==='calendar_events')payload.updated_at=new Date(at).toISOString();
+        const record={id,user_id:uid,...payload};
+        kayCachePut(uid,tableName,record);
+        const queue=kayQueue(uid);
+        queue.push({id:crypto.randomUUID(),table:tableName,kind:'insert',rowId:id,payload,at});
+        kaySaveQueue(uid,queue);
+        await kayFlush();
+        return kayCache(uid,tableName).find(item=>item.id===id)||record;
       },
       update: async function (id, patch) {
-        if (!client || !currentUser) return null;
-        const safePatch = {...patch}; delete safePatch.user_id; delete safePatch.id;
-        const { data, error } = await client.from(tableName).update(safePatch).eq('id', id).eq('user_id', currentUser.id).select().single();
-        if (error) { console.error('[Supa] update', tableName, error.message); return null; }
-        return data;
+        const uid=uidOf();
+        if (!client || !uid) return null;
+        const at=Date.now(),safePatch={...patch};delete safePatch.user_id;delete safePatch.id;
+        if(tableName==='notes'||tableName==='reminders'||tableName==='calendar_events')safePatch.updated_at=new Date(at).toISOString();
+        const existing=kayCache(uid,tableName).find(item=>item.id===id);
+        kayCachePut(uid,tableName,{...(existing||{id,user_id:uid}),...safePatch});
+        let queue=kayQueue(uid);
+        const born=queue.find(op=>op.table===tableName&&op.rowId===id&&op.kind==='insert');
+        if(born){born.payload={...born.payload,...safePatch};born.at=at;}
+        else{
+          const prior=queue.find(op=>op.table===tableName&&op.rowId===id&&op.kind==='update');
+          if(prior){prior.payload={...prior.payload,...safePatch};prior.at=at;}
+          else queue.push({id:crypto.randomUUID(),table:tableName,kind:'update',rowId:id,payload:safePatch,at});
+        }
+        kaySaveQueue(uid,queue);
+        await kayFlush();
+        return kayCache(uid,tableName).find(item=>item.id===id)||null;
       },
       remove: async function (id) {
-        if (!client || !currentUser) return false;
-        const { data, error } = await client.from(tableName).delete().eq('id', id).eq('user_id', currentUser.id).select('id');
-        if (error) { console.error('[Supa] delete', tableName, error.message); return false; }
-        return !!data?.length;
+        const uid=uidOf();
+        if (!client || !uid) return false;
+        let queue=kayQueue(uid);
+        const born=queue.some(op=>op.table===tableName&&op.rowId===id&&op.kind==='insert');
+        queue=queue.filter(op=>!(op.table===tableName&&op.rowId===id));
+        if(!born)queue.push({id:crypto.randomUUID(),table:tableName,kind:'remove',rowId:id,payload:{},at:Date.now()});
+        kayCacheDrop(uid,tableName,id);
+        kaySaveQueue(uid,queue);
+        await kayFlush();
+        return true;
       },
     };
   }
@@ -332,18 +541,21 @@ const Supa = (function () {
       list: async function () {
         if (!client || !currentUser || currentUser.is_anonymous) return [];
         const account=currentUser.id;
+        const cached=kayCache(account,'bucket_'+bucketName);
+        if(!navigator.onLine)return cached;
         const files=[];
-        // Fetch bounded pages, including libraries beyond the SDK default of 100 files.
         for(let offset=0;offset<1000;offset+=100){
           const {data,error}=await client.storage.from(bucketName).list(account,{
             limit:100,offset,sortBy:{column:'name',order:'asc'}
           });
           if(currentUser?.id!==account)throw Error('Account changed.');
-          if(error){if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.');return [];}
+          if(error){if(cached.length)return cached;if(bucketName==='files')throw Error('Could not load private files. Check database policies and connectivity.');return [];}
           const page=data||[];
           files.push(...page.filter(f=>f.name!=='.emptyFolderPlaceholder'&&f.id));
           if(page.length<100)break;
         }
+        kaySaveCache(account,'bucket_'+bucketName,files.map(f=>({id:f.id,name:f.name,created_at:f.created_at||null,metadata:{size:Number(f.metadata?.size)||0}})));
+        kayTouch(account);
         return files;
       },
       download: async function(fileName) {
@@ -400,6 +612,7 @@ const Supa = (function () {
   };
   return {
     direct:direct,
+    sync:{status:kaySyncStatus,flush:kayFlush,start:kaySyncStart,cached:function(table){return currentUser&&!currentUser.is_anonymous?kayApplyOps(kayCache(currentUser.id,table),kayQueue(currentUser.id),table):[];},onChange:function(fn){kaySyncListeners.add(fn);return function(){kaySyncListeners.delete(fn);};}},
     async askCloudAI(prompt){
       if(!client||!currentUser||currentUser.is_anonymous)throw Error('Sign in with Kay ID.');
       const {data,error}=await client.auth.getSession();if(error||!data.session?.access_token)throw Error('Sign in again.');
@@ -413,7 +626,7 @@ const Supa = (function () {
     onReady: onReady,
     getUser: function () { return currentUser; },
     hasKayProfile: ()=>profileReady,
-    completeKayProfile: ensureProfile,
+    completeKayProfile: async function(id){await ensureProfile(id);kaySyncStart();},
     getDisplayName: getDisplayName,
     setDisplayName: setDisplayName,
     signUpKay: signUpKay,

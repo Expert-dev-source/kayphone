@@ -110,13 +110,13 @@
     if (event.target.closest('[data-kaylogout]')) {
       if (!confirm('Sign out of this KayPhone device? Your cloud account stays safe.')) return;
       try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
-      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key)&&!/^kay_sync_/i.test(key))localStorage.removeItem(key);
       location.reload();
     }
     if (event.target.closest('[data-kayreset]')) {
       if (!confirm('Erase local KayPhone data and sign out? Cloud data will remain in your Kay account.')) return;
       try{await Supa.signOutKay();}catch(e){showToast('!','Could not reach the server; clearing local session.');}
-      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key))localStorage.removeItem(key);
+      for(const key of Object.keys(localStorage))if(/^(kay|sb-)/i.test(key)&&!/^kay_sync_/i.test(key))localStorage.removeItem(key);
       try { await KayMusic.erase(); } catch(e){alert('Music storage could not be erased. Close other KayPhone tabs and clear browser site data.');}
       try { indexedDB.deleteDatabase('KayPhoneApps'); } catch (e) {}
       location.reload();
