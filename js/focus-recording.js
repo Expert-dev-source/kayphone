@@ -1,9 +1,9 @@
-// Focus controls KayPhone in-app interruptions only, not OS notifications.
 let kayFocusMode=localStorage.getItem('kayv3_focus')||'off';
 function setFocus(mode){
   kayFocusMode=mode==='work'?'work':'off';
   try{localStorage.setItem('kayv3_focus',kayFocusMode);}catch(_){}
   document.body.dataset.focus=kayFocusMode;
+  if(kayFocusMode==='work')document.getElementById('notifBanner')?.classList.remove('show');
   const tile=document.getElementById('ccDND');
   if(tile){
     tile.classList.toggle('on',kayFocusMode==='work');
@@ -20,4 +20,3 @@ function addFocusToCC(){
   tile.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tile.click();}});
   setFocus(kayFocusMode);
 }
-function addScreenRecordToCC(){}

@@ -51,6 +51,10 @@ for(const [name,engine,options] of scenarios){
     assert.equal(await page.locator('body').getAttribute('data-kay-motion'),'off');
     await page.locator('[data-orbit-action="close"]').click();
     await page.screenshot({path:'test-artifacts/'+name.replaceAll(' ','-')+'-home.png'});
+    // The viewport must not move when the launcher is scrolled.
+    const shell=await page.locator('#phone').boundingBox();
+    const pager=await page.locator('.page-dot[data-page="1"]').boundingBox();
+    assert.ok(pager.y>=shell.y&&pager.y+pager.height<=shell.y+shell.height,'Page navigation is outside the device viewport');
     await page.locator('.page-dot[data-page="1"]').click();
     assert.equal(await page.evaluate(()=>State.homePage),1);
     await page.locator('.page-dot[data-page="2"]').click();

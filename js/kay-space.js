@@ -19,7 +19,7 @@
   function validCard(card) {
     return !!card && typeof card.id==='string' && typeof card.title==='string' &&
       card.title.length<=100 && typeof card.body==='string' && card.body.length<=3000 &&
-      ['note','task','link'].includes(card.kind);
+      ['note','task','link'].includes(card.kind) && (card.image===undefined||(typeof card.image==='string'&&card.image.length<=400000&&card.image.startsWith('data:image/jpeg')));
   }
   function save(){
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(items));return true;}
@@ -121,7 +121,7 @@
     actions.append(button('✎ Edit','edit:'+item.id,'Edit '+item.title));
     actions.append(button(item.pinned?'◇ Unpin':'◆ Pin','pin:'+item.id,'Pin '+item.title));
     actions.append(button('×','delete:'+item.id,'Delete '+item.title));
-    card.append(top,title,content,actions);
+    card.append(top,title);if(item.image){const img=node('img','space-card-image');img.src=item.image;img.alt='';card.append(img);}card.append(content,actions);
     return card;
   }
   function renderCards(){
@@ -200,11 +200,16 @@
     const detail=node('textarea','space-input space-textarea');
     detail.name='body';detail.maxLength=3000;detail.rows=5;detail.placeholder='Write without distractions…';detail.value=card?card.body:'';
     detailLabel.append(detail);
+    const imageLabel=node('label','space-label','Add an image');
+    const image=node('input','space-input');image.type='file';image.accept='image/*';image.name='image';
+    imageLabel.append(image);
+    let cardImage=card&&card.image?card.image:'';
+    image.addEventListener('change',async()=>{if(!image.files[0])return;try{const ready=await kayShrinkImage(image.files[0],900,.72);const reader=new FileReader();reader.onload=()=>{cardImage=reader.result;showToast('🖼️','Image ready. Save the card.');};reader.readAsDataURL(ready);}catch(e){showToast('❌',e.message);}});
     const controls=node('div','space-modal-buttons');
     const cancel=button('Cancel','cancel');cancel.classList.add('space-cancel');
     const submit=node('button','space-action space-primary','Save to Space');submit.type='submit';
     controls.append(cancel,submit);
-    panel.append(typeLabel,titleLabel,detailLabel,controls);
+    panel.append(typeLabel,titleLabel,detailLabel,imageLabel,controls);
     panel.addEventListener('submit',event=>{
       event.preventDefault();
       const name=title.value.trim(),body=detail.value.trim();
@@ -215,10 +220,10 @@
       }
       detail.setCustomValidity('');
       if(card){
-        card.title=name;card.body=body;card.kind=type.value;card.updated=Date.now();
+        card.title=name;card.body=body;card.kind=type.value;card.image=cardImage;card.updated=Date.now();
       }else if(items.length<MAX_ITEMS){
         items.unshift({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-          title:name,body:body,kind:type.value,done:false,pinned:false,created:Date.now()});
+          title:name,body:body,kind:type.value,image:cardImage,done:false,pinned:false,created:Date.now()});
       }else {if(typeof showToast==='function')showToast('!','150-card limit reached; export or delete a card');return;}
       save();editingId=null;render();
     });
@@ -234,7 +239,7 @@
       focusUntil=0;
       try{localStorage.removeItem(FOCUS_KEY);}catch(_){}
       if(typeof setFocus==='function')setFocus('off');
-      if(typeof showToast==='function')showToast('✓','Focus session complete');
+      if(window.KaySession)KaySession.notify('Kay Space','Focus session complete','Your 25 minutes are done.','space','✳');
     }
   }
   function focus(action){

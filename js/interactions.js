@@ -58,10 +58,6 @@ function deleteApp(e, id) {
   showToast('🗑','"'+app.name+'" deleted');
   haptic('medium');
 }
-function showAppMenu(e,id) {
-  try { if (e && typeof e.preventDefault==='function') e.preventDefault(); } catch(ex) {}
-  State.editingMode=true; renderHome();
-}
 
 // ===== STORE FUNCTIONS =====
 function handleAppUpload(e) {
@@ -205,12 +201,6 @@ function selectWallpaper(url,el) {
   showToast('🖼️','Wallpaper changed!'); haptic('success');
 }
 
-function toggleHaptics() {
-  State.hapticEnabled=!State.hapticEnabled;
-  const el=document.getElementById('hapticValue');
-  if (el) el.textContent=State.hapticEnabled?'On':'Off';
-  showToast('📳','Haptics '+(State.hapticEnabled?'On':'Off'));
-}
 
 // Health app (was missing)
 Apps.health = {
@@ -258,20 +248,24 @@ Apps.health = {
 const fileInputConfigs = [
   {id:'photoUpload', accept:'image/*', handler:async function(e) {
     const file = e.target.files[0]; if (!file) return;
-    if (!Supa.isConfigured) { showToast('❌', 'Connect Supabase to upload photos'); return; }
-    showToast('⏳', 'Uploading...');
-    const path = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const saved = await Supa.photos.upload(path, file, file.type);
-    if (!saved) { showToast('❌', 'Upload failed'); return; }
+    if (!Supa.isConfigured || !Supa.getUser()) { showToast('❌', 'Sign in with Kay ID to add photos'); return; }
+    showToast('⏳', 'Adding photo...');
+    let ready;
+    try { ready = await kayShrinkImage(file, 2048, .88); } catch(e) { showToast('❌', e.message); return; }
+    const path = Date.now() + '-' + ready.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const saved = await Supa.photos.upload(path, ready, ready.type);
+    if (!saved) { showToast('❌', 'Photo upload failed. Check your connection and try again.'); return; }
     showToast('🖼️', 'Photo added!');
     renderGallery();
     updateWidgetPhotos();
   }},
   {id:'wallpaperUpload', accept:'image/*', handler:function(e) {
     const file = e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => { wallpapers.push(ev.target.result); try{localStorage.setItem('kayv3_wallpapers',JSON.stringify(wallpapers));}catch(e){} applyWallpaper(ev.target.result); showToast('🖼️','Custom wallpaper applied!'); };
-    reader.readAsDataURL(file);
+    kayShrinkImage(file, 1080, .78).then(ready => {
+      const reader = new FileReader();
+      reader.onload = (ev) => { wallpapers.push(ev.target.result); try{localStorage.setItem('kayv3_wallpapers',JSON.stringify(wallpapers.slice(-6)));}catch(e){showToast('❌','Wallpaper storage is full. Remove an old custom wallpaper.');return;} applyWallpaper(ev.target.result); showToast('🖼️','Custom wallpaper applied!'); };
+      reader.readAsDataURL(ready);
+    }).catch(e => showToast('❌', e.message));
   }},
   {id:'appUpload', accept:'.html,.htm,.txt', handler:handleAppUpload},
   {id:'musicUpload', accept:'audio/*', handler:handleMusicUpload},

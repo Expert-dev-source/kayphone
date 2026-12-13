@@ -1,6 +1,6 @@
 // ===== INIT =====
 // ===================== BOOT SYSTEM =====================
-let volumeLevel = 75;
+let volumeLevel = 100;
 let volumeTimeout = null;
 let powerHoldTimer = null;
 let powerMenuOpen = false;
@@ -59,9 +59,9 @@ function runBootSequence() {
   }, 1400);
 }
 
-// ===================== VOLUME SYSTEM =====================
 function showVolume(delta) {
   volumeLevel = Math.max(0, Math.min(100, volumeLevel + delta));
+  if(typeof KayMusic!=='undefined')KayMusic.setVolume(volumeLevel/100);
   const overlay = document.getElementById('volumeOverlay');
   const bar = document.getElementById('volBar');
   const pct = document.getElementById('volPct');
@@ -76,7 +76,6 @@ function showVolume(delta) {
   haptic('light');
 }
 
-// ===================== POWER BUTTON SYSTEM =====================
 function openPowerMenu() {
   powerMenuOpen = true;
   const menu = document.getElementById('powerMenu');
@@ -99,12 +98,12 @@ function setupPowerOffSlider() {
 
   function onStart(e) {
     dragging = true;
-    startX = (e.touches ? e.touches[0].clientX : e.clientX);
+    startX = e.clientX;
     thumb.style.cursor = 'grabbing';
   }
   function onMove(e) {
     if (!dragging) return;
-    const x = (e.touches ? e.touches[0].clientX : e.clientX);
+    const x = e.clientX;
     currentX = Math.max(0, Math.min(maxSlide, x - startX));
     thumb.style.transform = 'translateX(' + currentX + 'px)';
     // Haptic at 90%
@@ -124,39 +123,36 @@ function setupPowerOffSlider() {
       setTimeout(() => thumb.style.transition = '', 300);
     }
   }
-  thumb.addEventListener('touchstart', onStart, {passive:true});
-  thumb.addEventListener('touchmove', onMove, {passive:true});
-  thumb.addEventListener('touchend', onEnd, {passive:true});
-  thumb.addEventListener('mousedown', onStart);
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onEnd);
+  thumb.style.touchAction='none';
+  thumb.onpointerdown=e=>{thumb.setPointerCapture(e.pointerId);onStart(e);};
+  thumb.onpointermove=onMove;
+  thumb.onpointerup=onEnd;
+  thumb.onpointercancel=onEnd;
 }
 
+let kayPoweredOff=false;
 function powerOff() {
   haptic('heavy');
-  const phone = document.getElementById('phone');
-  // Animate screen off
-  phone.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
-  phone.style.opacity = '0';
-  phone.style.transform = 'scale(0.98)';
-  setTimeout(() => {
-    // Show black screen with power-on hint
-    phone.style.opacity = '1';
-    phone.style.transform = 'scale(1)';
-    // Show boot sequence again after 2s (simulates powering back on)
-    const boot = document.getElementById('bootScreen');
-    if (boot) {
-      boot.style.display = 'flex';
-      boot.style.opacity = '1';
-      document.getElementById('bootProgress').style.width = '0%';
-      document.getElementById('bootLogo').style.opacity = '0';
-      document.getElementById('bootWordmark').style.opacity = '0';
-      setTimeout(() => {
-        lockPhone();
-        runBootSequence2();
-      }, 500);
-    }
-  }, 800);
+  kayPoweredOff=true;
+  closePowerMenu();
+  let off=document.getElementById('kayPowerOff');
+  if(!off){
+    off=document.createElement('div');off.id='kayPowerOff';
+    off.innerHTML='<b>KAY / OS</b><span>Powered off. Press the power button to turn on.</span>';
+    document.getElementById('phone').append(off);
+  }
+  off.classList.add('open');
+}
+function powerOn() {
+  if(!kayPoweredOff)return;
+  kayPoweredOff=false;
+  const off=document.getElementById('kayPowerOff');
+  if(off)off.classList.remove('open');
+  const boot=document.getElementById('bootScreen');
+  if(boot){boot.style.display='flex';boot.style.opacity='1';}
+  lockPhone();
+  runBootSequence2();
+  haptic('success');
 }
 
 function runBootSequence2() {
@@ -190,113 +186,60 @@ function runBootSequence2() {
   }, 2800);
 }
 
-// ===================== HARDWARE BUTTON WIRING =====================
-function applyBootCustomization() {
-  const name = (document.getElementById('bootNameInput') || {}).value || 'KayPhone';
-  const tag = (document.getElementById('bootTagInput') || {}).value || 'Pro Max';
-  const emoji = localStorage.getItem('kayv3_boot_emoji') || '📱';
-  const logoInner = document.getElementById('bootLogoInner');
-  const nameEl    = document.getElementById('bootName');
-  const tagEl     = document.getElementById('bootTag');
-  if (logoInner) logoInner.textContent = emoji;
-  if (nameEl) nameEl.textContent = name;
-  if (tagEl)  tagEl.textContent  = tag.toUpperCase();
-  // Save
-  localStorage.setItem('kayv3_boot_name', name);
-  localStorage.setItem('kayv3_boot_tag', tag);
-  showToast('🚀', 'Boot screen updated!');
-  haptic('success');
-}
-
 function loadBootCustomization() {
   const name  = localStorage.getItem('kayv3_boot_name');
   const tag   = localStorage.getItem('kayv3_boot_tag');
-  const emoji = localStorage.getItem('kayv3_boot_emoji') || 'K';
   const logoInner = document.getElementById('bootLogoInner');
   const nameEl    = document.getElementById('bootName');
   const tagEl     = document.getElementById('bootTag');
-  if (logoInner) { logoInner.textContent = emoji === '📱' ? 'K' : emoji; logoInner.style.background='#d5f66b';logoInner.style.color='#102016';logoInner.style.boxShadow='none'; }
+  if (logoInner) { logoInner.textContent = 'K'; logoInner.style.background='#d5f66b';logoInner.style.color='#102016';logoInner.style.boxShadow='none'; }
   if (nameEl) nameEl.textContent = !name || name==='KayPhone' ? 'KAY / OS' : name;
   if (tagEl) tagEl.textContent = !tag || /^pro max$/i.test(tag) ? 'A SPACE OF YOUR OWN' : tag.toUpperCase();
   const stamp=document.getElementById('bootWordmark');if(stamp)stamp.style.letterSpacing='-.5px';
 }
 
 function initHardwareButtons() {
-  const btnVolUp   = document.getElementById('btnVolUp');
-  const btnVolDown = document.getElementById('btnVolDown');
-  const btnPower   = document.getElementById('btnPower');
-  const btnAction  = document.getElementById('btnAction');
-
-  // Volume up
-  if (btnVolUp) {
-    btnVolUp.addEventListener('click', () => { if (!State.locked) showVolume(10); });
-    btnVolUp.addEventListener('touchstart', () => { if (!State.locked) showVolume(10); }, {passive:true});
+  const btnVolUp=document.getElementById('btnVolUp');
+  const btnVolDown=document.getElementById('btnVolDown');
+  const btnPower=document.getElementById('btnPower');
+  const btnAction=document.getElementById('btnAction');
+  function kayPress(btn,short,long){
+    if(!btn)return;
+    let timer=null,held=false;
+    btn.addEventListener('pointerdown',e=>{
+      e.preventDefault();held=false;
+      if(long)timer=setTimeout(()=>{held=true;long();},650);
+    });
+    btn.addEventListener('pointerup',e=>{
+      e.preventDefault();clearTimeout(timer);
+      if(!held&&short)short();
+    });
+    btn.addEventListener('pointercancel',()=>clearTimeout(timer));
+    btn.addEventListener('pointerleave',()=>clearTimeout(timer));
+    btn.addEventListener('contextmenu',e=>e.preventDefault());
   }
-
-  // Volume down
-  if (btnVolDown) {
-    btnVolDown.addEventListener('click', () => { if (!State.locked) showVolume(-10); });
-    btnVolDown.addEventListener('touchstart', () => { if (!State.locked) showVolume(-10); }, {passive:true});
-  }
-
-  // Power button: click = lock/wake, hold = power menu
-  if (btnPower) {
-    btnPower.addEventListener('mousedown', () => {
-      powerHoldTimer = setTimeout(() => { if (!powerMenuOpen) openPowerMenu(); }, 800);
-    });
-    btnPower.addEventListener('mouseup', () => {
-      clearTimeout(powerHoldTimer);
-    });
-    btnPower.addEventListener('touchstart', () => {
-      powerHoldTimer = setTimeout(() => { if (!powerMenuOpen) openPowerMenu(); }, 800);
-    }, {passive:true});
-    btnPower.addEventListener('touchend', (e) => {
-      clearTimeout(powerHoldTimer);
-      if (!powerMenuOpen) {
-        if (State.locked) startUnlock();
-        else lockPhone();
-        haptic('light');
-      }
-    }, {passive:true});
-    btnPower.addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
-  }
-
-  // Action button: toggle flashlight (like iPhone 15 Pro)
-  if (btnAction) {
-    let actionHeld = false;
-    btnAction.addEventListener('mousedown', () => {
-      actionHeld = false;
-      setTimeout(() => { actionHeld = true; }, 400);
-    });
-    btnAction.addEventListener('mouseup', () => {
-      if (!actionHeld) {
-        toggleFlashlight();
-        haptic('medium');
-      }
-    });
-    btnAction.addEventListener('touchstart', () => {
-      actionHeld = false;
-      setTimeout(() => { actionHeld = true; }, 400);
-    }, {passive:true});
-    btnAction.addEventListener('touchend', () => {
-      if (!actionHeld) { toggleFlashlight(); haptic('medium'); }
-    }, {passive:true});
-  }
-
-  // Keyboard shortcuts for desktop
-  document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.target.closest('input,textarea,select,[contenteditable=true],button,[role=button]') || document.querySelector('.spotlight.open,.kay-orbit.open,.onboarding.open,.account-gate.open,.passcode-overlay.open')) return;
-    if (e.altKey && e.key === 'ArrowUp') showVolume(10);
-    if (e.altKey && e.key === 'ArrowDown') showVolume(-10);
-    if (e.altKey && e.key.toLowerCase() === 'l') { e.preventDefault(); if (!State.locked) lockPhone(); else startUnlock(); }
-    if (e.key === 'Escape' && powerMenuOpen) closePowerMenu();
+  kayPress(btnVolUp,()=>{if(!kayPoweredOff)showVolume(10);});
+  kayPress(btnVolDown,()=>{if(!kayPoweredOff)showVolume(-10);});
+  kayPress(btnAction,()=>{if(!kayPoweredOff){toggleFlashlight();haptic('medium');}});
+  kayPress(btnPower,()=>{
+    if(kayPoweredOff){powerOn();return;}
+    if(powerMenuOpen){closePowerMenu();return;}
+    if(State.locked)startUnlock();else lockPhone();
+    haptic('light');
+  },()=>{
+    if(kayPoweredOff){powerOn();return;}
+    if(!powerMenuOpen)openPowerMenu();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&powerMenuOpen){closePowerMenu();return;}
+    if(e.defaultPrevented||e.target.closest('input,textarea,select,[contenteditable=true],button,[role=button]')||document.querySelector('.spotlight.open,.kay-orbit.open,.onboarding.open,.account-gate.open,.passcode-overlay.open'))return;
+    if(e.altKey&&e.key==='ArrowUp')showVolume(10);
+    if(e.altKey&&e.key==='ArrowDown')showVolume(-10);
+    if(e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();if(kayPoweredOff)powerOn();else if(!State.locked)lockPhone();else startUnlock();}
   });
 }
 
 function init() {
-  gestureInit();
   initHardwareButtons();
 
   // Lock screen tap → show passcode
@@ -314,21 +257,11 @@ function init() {
   if(typeof applyWallpaper==='function')applyWallpaper(currentWallpaper);
   if (window.KayExperience) KayExperience.init();
   updateWidgetPhotos();
-  updateCameraThumbnail();
-
-  if (!notifications.length) {
-    notifications = [
-      {id:'1',app:'KayPhone',title:'Welcome',body:'Swipe up to unlock, long-press apps to edit, spacebar opens Spotlight.',time:'now',action:'settings',icon:'👋',iconBg:'var(--ios-blue)'},
-      {id:'2',app:'Messages',title:'Live chat',body:'Join a room name in Messages — open this site in another tab to try it.',time:'now',action:'messages',icon:'💬',iconBg:'var(--ios-green)'}
-    ];
-    saveData();
-  }
 
   setTimeout(() => showToast('✳','Kay OS is ready'), 1000);
   setTimeout(() => { if (typeof initOnboarding === 'function') initOnboarding(); }, 900);
   // Wire up extra CC buttons
   setTimeout(addFocusToCC, 500);
-  setTimeout(addScreenRecordToCC, 500);
   // Restore focus mode
   const savedFocus = localStorage.getItem('kayv3_focus');
   if (savedFocus) setFocus(savedFocus);

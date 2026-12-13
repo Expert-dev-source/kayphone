@@ -1,4 +1,3 @@
-// No demo photos: render only the current account's private signed images.
 async function updateWidgetPhotos(){
   const grid=document.getElementById('widgetPhotos');if(!grid)return;
   const empty=(title,subtitle)=>{
@@ -20,10 +19,6 @@ async function updateWidgetPhotos(){
     grid.replaceChildren(image);
   }catch(_){empty('Photos unavailable','Open Photos to retry');}
 }
-function updateCameraThumbnail(){}
-function addFocusToCC(){}
-function addScreenRecordToCC(){}
-function showQuickActionToast(icon,msg){if(typeof showToast==='function')showToast(icon,msg);}
 function applyWallpaper(url){
   if(!url)return;
   const value=String(url).trim();
@@ -68,29 +63,3 @@ function applyWallpaper(url){
   }).catch(()=>{});
 })();
 
-// Static index.html is legacy. Load the new UI through this existing, already-linked
-// module until the document shell is migrated. Dependencies load in a known order.
-(function bootstrapKayOS(){
-  const version='20261117-2';
-  ['css/experience.css','css/kay-space.css'].forEach(file=>{
-    const link=document.createElement('link');
-    link.rel='stylesheet';link.href=file+'?v='+version;
-    document.head.append(link);
-  });
-  function load(source,next){
-    const script=document.createElement('script');
-    script.src=source+'?v='+version;
-    script.onload=next;
-    script.onerror=()=>{console.warn('[Kay OS] Experience module unavailable:',source);};
-    document.head.append(script);
-  }
-  load('js/experience.js',()=>{
-    load('js/kay-space.js',()=>{
-      // The original boot may have already called init(). Reconcile exactly once.
-      if(typeof renderHome==='function')renderHome();
-      if(typeof renderDock==='function')renderDock();
-      if(window.KayExperience)KayExperience.init();
-      if(window.KaySpace)KaySpace.refresh();
-    });
-  });
-})();
