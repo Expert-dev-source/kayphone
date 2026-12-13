@@ -165,10 +165,11 @@ const Supa = (function () {
   const social = {
     listPosts: async function (network, limit) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID to load Kay Social.');
-      let query = client.from('social_posts').select('id, author_id, network, content, media_url, media_path, created_at').order('created_at', { ascending: false }).limit(limit || 30);
+      let query = client.from('social_posts').select('id, author_id, network, body, media_url, image_url, video_url, media_path, created_at').order('created_at', { ascending: false }).limit(limit || 30);
       if (network) query = query.eq('network', network);
       const posts = await query;
       if (posts.error || !posts.data || !posts.data.length) return posts;
+      posts.data.forEach(p => { p.content = p.body || ''; });
       const profiles = await client.from('social_profiles').select('id, kay_id, display_name, avatar_path').in('id', posts.data.map(p => p.author_id));
       const byId = {}; (profiles.data || []).forEach(p => { byId[p.id] = p; });
       posts.data.forEach(p => { p.profiles = byId[p.author_id] || {}; });
@@ -177,8 +178,10 @@ const Supa = (function () {
     createPost: async function (network, content, mediaUrl, mediaPath) {
       if (!client || !currentUser) return socialError('Sign in with Kay ID before posting.');
       const body = String(content || '').trim();
-      if (!body || body.length > 2000) return socialError('Write between 1 and 2,000 characters.');
-      return await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', content: body, media_url: mediaUrl || null, media_path: mediaPath || null }).select('id, author_id, network, content, media_url, media_path, created_at').single();
+      if ((!body && !mediaPath && !mediaUrl) || body.length > 2000) return socialError('Write between 1 and 2,000 characters, or add a photo or video.');
+      const kayPost = await client.from('social_posts').insert({ author_id: currentUser.id, network: network || 'kaybook', body: body || null, media_url: mediaUrl || null, media_path: mediaPath || null }).select('id, author_id, network, body, media_url, image_url, video_url, media_path, created_at').single();
+      if (kayPost.data) kayPost.data.content = kayPost.data.body || '';
+      return kayPost;
     },
     async publishMedia(network,body,file){
       if(!client||!currentUser||currentUser.is_anonymous)return socialError('Sign in to publish.');
