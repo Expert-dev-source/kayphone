@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.10/babel.min.js; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://widgetflow.co https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.10/babel.min.js; style-src 'unsafe-inline' https://widgetflow.co; img-src data: blob: https:; font-src data: https://widgetflow.co https://fonts.gstatic.com; media-src blob: data: https:; connect-src https://widgetflow.co; frame-src https://widgetflow.co; object-src 'none'; base-uri 'none'; form-action https://widgetflow.co">
 <title>Kay Runtime</title><style>html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}body{background:white;color:#17211c}#root{min-height:100dvh}#kay-runtime-error{display:none;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#311c1e;color:#fff;font:13px/1.5 monospace}</style>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -31,7 +31,43 @@ function run(project){
    aliases[name]=target;
   }
  }
- const deps={'react':React,'react-dom':ReactDOM,'react-dom/client':ReactDOM,'react/jsx-runtime':{jsx:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),jsxs:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),Fragment:React.Fragment}};
+ const kayWidgetRefs=Object.create(null);
+ function kayWidgetAcquire(widgetId){
+  const id=String(widgetId||'').trim().replace(/[^a-zA-Z0-9_-]/g,'');
+  if(!id)throw Error('KayWidgetflow needs a widgetId.');
+  kayWidgetRefs[id]=(kayWidgetRefs[id]||0)+1;
+  if(!document.querySelector('script[data-kay-widgetflow="'+id+'"]')){
+   const script=document.createElement('script');
+   script.src='https://widgetflow.co/widget.min.js';
+   script.async=true;
+   script.dataset.widgetId=id;
+   script.dataset.kayWidgetflow=id;
+   document.body.append(script);
+  }
+  return id;
+ }
+ function kayWidgetRelease(id){
+  kayWidgetRefs[id]=Math.max(0,(kayWidgetRefs[id]||0)-1);
+  if(kayWidgetRefs[id]>0)return;
+  const script=document.querySelector('script[data-kay-widgetflow="'+id+'"]');
+  if(script)script.remove();
+  if(!document.querySelector('script[data-kay-widgetflow]'))document.querySelectorAll('[data-wf-instance]').forEach(node=>node.remove());
+ }
+ function KayWidgetflow(props){
+  const widgetId=props&&props.widgetId;
+  React.useEffect(()=>{
+   const id=kayWidgetAcquire(widgetId);
+   return ()=>kayWidgetRelease(id);
+  },[widgetId]);
+  return null;
+ }
+ function mountKayWidgetflow(widgetId){
+  const id=kayWidgetAcquire(widgetId);
+  let released=false;
+  return function unmountKayWidgetflow(){if(!released){released=true;kayWidgetRelease(id);}};
+ }
+ const kayWidgetflowModule={KayWidgetflow,mountKayWidgetflow,default:KayWidgetflow};
+ const deps={'react':React,'react-dom':ReactDOM,'react-dom/client':ReactDOM,'kay/widgetflow':kayWidgetflowModule,'react/jsx-runtime':{jsx:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),jsxs:(t,p,k)=>React.createElement(t,Object.assign({},p,k===undefined?{}:{key:k})),Fragment:React.Fragment}};
  function resolve(from,request){
   if(Object.prototype.hasOwnProperty.call(deps,request))return request;
   if(Object.hasOwn(aliases,request))return aliases[request];

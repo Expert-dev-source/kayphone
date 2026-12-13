@@ -202,53 +202,20 @@ function selectWallpaper(url,el) {
 }
 
 
-// Health app (was missing)
-Apps.health = {
-  open: function() {
-    const old=document.getElementById('view-health'); if(old) old.remove();
-    const view=getOrCreateView('health','Health',
-      '<div style="padding:20px;text-align:center;">'+
-        '<div style="font-size:28px;font-weight:700;color:#fff;margin-bottom:4px;">Activity</div>'+
-        '<div style="font-size:14px;color:var(--ios-text-secondary);">Today</div>'+
-      '</div>'+
-      '<div style="display:flex;justify-content:center;gap:16px;padding:20px 0;">'+
-        [['Move','var(--ios-red)','75%','66'],['Exercise','var(--ios-green)','85%','40'],['Stand','var(--ios-teal)','62%','100']].map(function(r){
-          return '<div style="text-align:center;"><div style="width:90px;height:90px;position:relative;">'+
-            '<svg width="90" height="90" viewBox="0 0 90 90" style="transform:rotate(-90deg);">'+
-              '<circle fill="none" stroke="var(--ios-gray4)" stroke-width="8" cx="45" cy="45" r="37"/>'+
-              '<circle fill="none" stroke="'+r[1]+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="232" stroke-dashoffset="'+r[3]+'" cx="45" cy="45" r="37"/>'+
-            '</svg>'+
-            '<div style="font-size:17px;font-weight:700;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;">'+r[2]+'</div>'+
-          '</div><div style="font-size:11px;color:var(--ios-text-secondary);margin-top:6px;">'+r[0]+'</div></div>';
-        }).join('')+
-      '</div>'+
-      '<div style="padding:0 20px;">'+
-        '<div style="font-size:18px;font-weight:700;margin-bottom:12px;color:#fff;">Steps Today</div>'+
-        '<div style="background:rgba(255,255,255,0.05);border-radius:16px;padding:20px;text-align:center;">'+
-          '<div style="font-size:52px;font-weight:200;color:#fff;">8,432</div>'+
-          '<div style="font-size:14px;color:var(--ios-text-secondary);margin-top:4px;">of 10,000 goal · 84%</div>'+
-          '<div style="width:100%;height:8px;background:var(--ios-gray4);border-radius:4px;margin-top:16px;overflow:hidden;">'+
-            '<div style="width:84%;height:100%;background:linear-gradient(90deg,var(--ios-red),var(--ios-orange));border-radius:4px;"></div>'+
-          '</div>'+
-        '</div>'+
-        '<div style="margin-top:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">'+
-          [['❤️','Heart Rate','72 bpm'],['🔥','Calories','420 kcal'],['😴','Sleep','7h 23m'],['💧','Water','1.8 L']].map(function(r){
-            return '<div style="background:rgba(255,255,255,0.05);border-radius:14px;padding:14px;"><div style="font-size:24px;margin-bottom:4px;">'+r[0]+'</div><div style="font-size:12px;color:var(--ios-text-secondary);">'+r[1]+'</div><div style="font-size:18px;font-weight:600;color:#fff;margin-top:2px;">'+r[2]+'</div></div>';
-          }).join('')+
-        '</div>'+
-      '</div>'
-    );
-    setTimeout(function(){view.classList.add('open');},10);
-    State.currentApp='health';
-  },
-  close:function(){const v=document.getElementById('view-health');if(v)v.classList.remove('open');State.currentApp=null;}
-};
-
-
 const fileInputConfigs = [
   {id:'photoUpload', accept:'image/*', handler:async function(e) {
     const file = e.target.files[0]; if (!file) return;
-    if (!Supa.isConfigured || !Supa.getUser()) { showToast('❌', 'Sign in with Kay ID to add photos'); return; }
+    if (!Supa.isConfigured || !Supa.getUser()) {
+      try {
+        const ready = await kayShrinkImage(file, 1280, .82);
+        const url = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(ready);});
+        kaySaveLocalPhoto(ready.name,url);
+        showToast('🖼️', 'Photo added on this device');
+        renderGallery();
+      } catch(err) { showToast('❌', err.message); }
+      e.target.value='';
+      return;
+    }
     showToast('⏳', 'Adding photo...');
     let ready;
     try { ready = await kayShrinkImage(file, 2048, .88); } catch(e) { showToast('❌', e.message); return; }

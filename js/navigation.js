@@ -44,7 +44,7 @@ document.addEventListener('click', function(e) {
   var ts = e.target.closest('[data-toast]');
   if (ts) { var parts = ts.dataset.toast.split('|'); showToast(parts[0], parts[1] || ''); return; }
   var ct = e.target.closest('[data-calltap]');
-  if (ct) { showToast('📞', 'Calling...'); return; }
+  if (ct) { State.dialerNumber = ct.dataset.calltap; var dd = document.getElementById('dialerDisplay'); if (dd) dd.textContent = State.dialerNumber; callNumber(); return; }
   var lb = e.target.closest('[data-lockbtn]');
   if (lb) { lockPhone(); return; }
   var ww = e.target.closest('[data-wallurl]');
