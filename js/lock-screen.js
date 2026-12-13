@@ -151,7 +151,21 @@ function unlockPhone() {
   if (lockScreen) lockScreen.classList.remove('active');
   if (homeScreen) homeScreen.classList.add('active');
   if (hint) hint.textContent = 'Swipe up to unlock';
+  // Unlock always lands on a clean home shell, whatever state reload left behind.
+  const boot = document.getElementById('bootScreen');
+  if (boot) boot.style.display = 'none';
+  document.getElementById('passcodeOverlay').classList.remove('open');
+  closeSwitcher(); closeSpotlight(); closeCC(); closeNotif();
+  document.getElementById('appLibrary').classList.remove('open');
+  const onboarding = document.getElementById('onboarding');
+  if (onboarding && localStorage.getItem('kayv3_onboarding_complete') === 'true') {
+    onboarding.classList.remove('open');
+    onboarding.setAttribute('aria-hidden', 'true');
+  }
+  const phone = document.getElementById('phone');
+  if (phone) { phone.scrollLeft = 0; phone.scrollTop = 0; phone.style.opacity = ''; phone.style.transform = ''; }
   try { renderHome(); } catch(e) { console.error('renderHome:', e); }
+  try { syncHomePages(); } catch(e) {}
   try { renderDock(); } catch(e) { console.error('renderDock:', e); }
   try { updateWeather(); } catch(e) {}
 }

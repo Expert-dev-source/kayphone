@@ -56,7 +56,11 @@ document.addEventListener('click', function(e) {
 }); // bubbling phase - safer
 
 function syncHomePages(){
+  State.homePage=Math.max(0,Math.min(State.totalPages-1,State.homePage||0));
   document.querySelectorAll('.home-page').forEach((el,i)=>{el.inert=i!==State.homePage;el.setAttribute('aria-hidden',String(i!==State.homePage));});
+  const pages=document.getElementById('homePages');
+  if(pages)pages.style.transform='translateX(-'+State.homePage*100+'%)';
+  document.querySelectorAll('.page-dot').forEach(function(d,i){d.classList.toggle('active',i===State.homePage);});
 }
 function goToPage(page) {
   page = Math.max(0, Math.min(State.totalPages - 1, page));
