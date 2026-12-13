@@ -118,6 +118,27 @@ const Supa = (function () {
     try{await ensureProfile();return result;}
     catch(e){return {needsProfile:true,profileError:e.message};}
   }
+  async function recoveryCall(action,payload,auth){
+    if(!client)return {error:new Error('Kay ID service is not configured.')};
+    const headers={'Content-Type':'application/json'};
+    if(auth){
+      const {data}=await client.auth.getSession();
+      if(!data.session)return {error:new Error('Sign in first.')};
+      headers.Authorization='Bearer '+data.session.access_token;
+    }
+    try{
+      const response=await fetch('/api/kay-recovery',{method:'POST',headers,body:JSON.stringify({action,...payload}),cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)return {error:new Error(data.error||'Recovery codes are unavailable. Try again.')};
+      return data;
+    }catch{return {error:new Error('Could not reach Kay ID. Check your connection and retry.')};}
+  }
+  function issueRecoveryCode(){return recoveryCall('issue',{},true);}
+  function recoveryCodeStatus(){return recoveryCall('status',{},true);}
+  function resetWithRecoveryCode(kayId,code,newPassword){
+    if(typeof newPassword!=='string'||newPassword.length<8)return Promise.resolve({error:new Error('Use at least 8 characters for your new password.')});
+    return recoveryCall('reset',{kayId:cleanKayId(kayId),code,newPassword},false);
+  }
   async function signOutKay(){
     currentUser=null;profileReady=false;
     if(client){const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;}
@@ -398,6 +419,9 @@ const Supa = (function () {
     setDisplayName: setDisplayName,
     signUpKay: signUpKay,
     signInKay: signInKay,
+    issueRecoveryCode: issueRecoveryCode,
+    recoveryCodeStatus: recoveryCodeStatus,
+    resetWithRecoveryCode: resetWithRecoveryCode,
     signOutKay: signOutKay,
     getAccount: getAccount,
     validKayId: validKayId,

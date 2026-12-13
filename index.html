@@ -109,7 +109,7 @@
           <div class="onboarding-kicker">YOUR KAY ID</div>
           <h2>One identity for KayPhone</h2>
           <p>Create a unique ID such as <b>alex.kay</b>. Your account keeps your private cloud data separate from everyone else's KayPhone space.</p>
-          <div class="onboarding-feature"><span>🔒</span><div><b>Private by default</b><small>Your password and recovery email stay protected.</small></div></div>
+          <div class="onboarding-feature"><span>🔒</span><div><b>Private by default</b><small>Your password stays protected. Save your recovery code.</small></div></div>
           <div class="onboarding-feature"><span>☁️</span><div><b>Use your space anywhere</b><small>Sign in from another device when you choose.</small></div></div>
         </div>
         <div class="onboarding-footer"><button class="onboarding-skip" id="onboardingSkip">Skip</button><div class="onboarding-dots" id="onboardingDots"></div><button class="onboarding-next" id="onboardingNext">Continue</button></div>
@@ -418,15 +418,18 @@
         <form id="accountForm" autocomplete="on">
           <div id="kayIdentityFields"><label class="account-label" for="kayIdInput">Kay ID</label>
           <div class="kay-id-field"><input class="account-input" id="kayIdInput" name="username" type="text" placeholder="yourname" autocomplete="username" maxlength="28" aria-describedby="kayIdHint" autocapitalize="none" autocorrect="off" spellcheck="false"><span aria-hidden="true">.kay</span></div><p id="kayIdHint" class="kay-id-hint">3–24 characters. .kay is added automatically.</p></div>
-          <div id="kayCredentialsFields"><div id="kayEmailFields" hidden><label class="account-label" for="kayEmailInput">Email address</label><input class="account-input" id="kayEmailInput" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><p class="kay-id-hint">Private sign-in email. Email ownership is not verified in password-only mode.</p></div><label class="account-label" for="kayPasswordInput">Password</label>
-          <input class="account-input" id="kayPasswordInput" name="password" type="password" placeholder="At least 8 characters" minlength="8" required>
+          <div id="kayRecoveryFields" hidden><label class="account-label" for="kayRecoveryInput">Recovery code</label><input class="account-input" id="kayRecoveryInput" name="recovery-code" type="text" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><p class="kay-id-hint">The code shown when you created your Kay ID or in Settings.</p></div>
+          <div id="kayCodeBlock" hidden><div class="kay-code-value" id="kayCodeValue"></div><button class="account-secondary" id="kayCodeCopy" type="button">Copy recovery code</button><p class="kay-id-hint">Save it somewhere safe. It will not be shown again, and anyone with it can reset your password.</p></div>
+          <div id="kayCredentialsFields"><div id="kayEmailFields" hidden><label class="account-label" for="kayEmailInput">Email address</label><input class="account-input" id="kayEmailInput" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><p class="kay-id-hint">Private sign-in email. Email ownership is not verified in password-only mode.</p></div><label class="account-label" id="kayPasswordLabel" for="kayPasswordInput">Password</label>
+          <div class="kay-password-field" id="kayPasswordField"><input class="account-input" id="kayPasswordInput" name="password" type="password" placeholder="Your password" minlength="8" required><button id="kayPasswordToggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></div>
           </div>
           <div class="account-error" id="accountError" role="alert"></div>
           <button class="account-primary" id="accountSubmit" type="submit" disabled>Sign In</button>
         </form>
+        <button class="account-secondary" id="accountForgot" type="button" hidden>Forgot password?</button>
         <button class="account-secondary" id="accountModeToggle" type="button">Create a Kay ID</button>
         <button class="account-secondary" id="accountEmailToggle" type="button">Sign in with email instead</button>
-        <div class="account-note">Passwords are handled by Supabase Auth and are never stored on this device. Your session is checked before opening KayPhone.</div>
+        <div class="account-note">Your password is never stored on this device. Your session is checked before KayPhone opens.<br><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div>
       </div>
     </div>
 

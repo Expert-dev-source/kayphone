@@ -20,7 +20,7 @@ if(url){
  if(!publicKey)throw Error('Use a Supabase publishable or legacy anon key only. Secret/service-role keys are rejected.');
 }
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
-for(const path of ['index.html','manifest.webmanifest','sw.js','assets','css','js','runtime']){
+for(const path of ['index.html','404.html','privacy.html','terms.html','robots.txt','sitemap.xml','manifest.webmanifest','sw.js','assets','css','js','runtime']){
  if(!existsSync(resolve(root,path)))continue;
  cpSync(resolve(root,path),resolve(out,path),{recursive:true,filter:src=>!/(^|[\\/])(?:\.env[^\\/]*|config\.local\.js|config\.example\.js|config\.js|[^\\/]+\.(?:pem|key))$/.test(src)});
 }

@@ -75,7 +75,7 @@ Shared with authenticated KayPhone users:
 
 Private to the owning Kay account:
 
-- Password and recovery email
+- Password and recovery code
 - Notes, Reminders, Calendar events
 - Private files, photos, and voice memos
 - Account settings and local device data
@@ -273,7 +273,7 @@ Production builds require SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (legacy anon
 
 ### Password-only signup and reliability release
 
-For a development or early beta without email delivery, open the KayPhone Supabase Dashboard → Authentication → Sign In / Providers → Email, leave email/password enabled and turn **Confirm email** off. Supabase then returns a session immediately on signup. No custom domain or SMTP is needed for signup or password sign-in. An email remains a private login identifier, but ownership is not verified. Do not treat such accounts as proof of email ownership. Email recovery still needs a delivery service; password-only registration is not the recommended configuration for a public production service. Kay ID login requires the existing server-only secret-key configuration. No database SQL change is needed for the confirmation setting.
+For a development or early beta with no email sending, open the KayPhone Supabase Dashboard → Authentication → Sign In / Providers → Email, leave email/password enabled and turn **Confirm email** off. Supabase then returns a session immediately on signup. No custom domain or SMTP is needed for signup or password sign-in. An email remains a private login identifier, but ownership is not verified. Do not treat such accounts as proof of email ownership. Password recovery uses a one-time recovery code shown at signup (hash only stored, regenerate in Settings); no email, domain or SMTP is involved. Run supabase/kay-recovery-codes.sql in the KayPhone Supabase SQL editor to enable it, and losing both password and code means the account cannot be recovered. Kay ID login and recovery codes require the existing server-only secret-key configuration. No database SQL change is needed for the confirmation setting.
 
 The public shell now caches its generated non-secret configuration. Configured production still requires an authenticated session and cannot open account-protected apps when verification fails. Camera and location requests require an explicit action, and Kay permissions can disable camera, microphone and location features. App activity records only approximate foreground time on this device. Settings no longer presents simulated native hardware controls. These changes do not implement native hardware isolation, full multitasking or verified live payment/AI integrations.
 

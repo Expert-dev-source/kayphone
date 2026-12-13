@@ -404,3 +404,14 @@ body[data-kay-clock=mono] .lock-time{font-family:ui-monospace,SFMono-Regular,Con
 #screen-home .page-dots{z-index:60}
 
 .kay-music-hero{display:grid;gap:14px;background:linear-gradient(145deg,#345445,#14221b);text-align:center}.kay-music-art{width:min(170px,58%);aspect-ratio:1;margin:0 auto;display:grid;place-items:center;border-radius:50%;background:#14241a;color:var(--kay-acid);box-shadow:0 14px 36px #0004}.kay-music-art svg{width:84%;height:84%;stroke-width:1.6}.kay-music-hero h2{overflow-wrap:anywhere;font-size:clamp(20px,5vw,28px)}.kay-music input[type=range]{width:100%;accent-color:var(--kay-acid)}.kay-music-hero [data-music-toggle]{background:var(--kay-acid);color:#17251b}.kay-file-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;font:inherit;font-size:13px}.kay-file-preview img{width:100%;max-height:300px;object-fit:contain}.kay-file-toolbar{display:grid;gap:10px}.kay-file-toolbar select{width:100%;min-width:0;padding:10px;color:inherit;background:#17291f;border:1px solid var(--kay-line);border-radius:10px}
+
+.kay-password-field{display:flex;align-items:center;background:#14241b;border:1px solid var(--kay-line);border-radius:13px;overflow:hidden}
+.kay-password-field:focus-within{border-color:var(--kay-acid)}
+.kay-password-field .account-input{flex:1;min-width:0;width:0;border:0!important;margin:0;background:transparent;box-shadow:none;font-size:16px!important;min-height:48px}
+.kay-password-field button{flex-shrink:0;padding:0 14px;min-height:48px;border:0;border-left:1px solid var(--kay-line);background:transparent;color:var(--kay-acid);font-size:13px;font-weight:700;cursor:pointer}
+.kay-id-hint.invalid{color:#ffb4a2}
+.account-error.info{color:var(--kay-acid)}
+.account-note{color:#cfe0d4;font-size:11px}
+.account-note a{color:var(--kay-acid)}
+.account-gate button:focus-visible,.account-gate input:focus-visible,.account-gate a:focus-visible{outline:2px solid var(--kay-acid);outline-offset:2px}
+.kay-code-value{margin:6px 0 4px;padding:16px 10px;border:1px dashed var(--kay-acid);border-radius:13px;background:#14241b;color:#fff;font-size:20px;font-weight:800;letter-spacing:2px;text-align:center;user-select:all}

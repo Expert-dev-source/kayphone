@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kayphone.vercel.app/sitemap.xml

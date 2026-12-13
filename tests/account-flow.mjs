@@ -30,6 +30,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    const u=new URL(route.request().url());
    if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('@supabase/supabase-js'))return route.fulfill({contentType:'application/javascript',body:sdk});
    if(u.origin!==base||u.pathname==='/sw.js')return route.abort();
+   if(u.pathname==='/api/kay-recovery')return route.fulfill({contentType:'application/json',body:JSON.stringify({code:'ABCD-EFGH-JKMN-PQRS'})});
    if(u.pathname==='/js/config.js')return route.fulfill({contentType:'application/javascript',body:'window.KAYPHONE_CONFIG={configured:true,requireAccount:true,SUPABASE_URL:"https://example.invalid"};'});
    return route.continue();
   });
@@ -45,6 +46,9 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   assert.equal(await page.locator('.kay-id-field span').textContent(),'.kay');
   await page.locator('#kayEmailInput').fill('fixture@example.com');
   await page.locator('#kayPasswordInput').fill('test-password');
+  await page.locator('#accountSubmit').click();
+  await page.locator('#kayCodeValue').getByText('ABCD-EFGH-JKMN-PQRS').waitFor();
+  assert.equal(await page.locator('#accountSubmit').textContent(),'I saved my recovery code');
   await page.locator('#accountSubmit').click();
   await page.locator('#accountGate').waitFor({state:'hidden'});
   const result=await page.evaluate(()=>({allowed:Supa.canEnter(),id:window.__kayFixture.signup.options.data.kay_id,redirect:window.__kayFixture.signup.options.emailRedirectTo??null}));
